@@ -45,6 +45,10 @@ A job tracker board from Saved to Archived, target companies, focus companies wi
 
 ![The job tracker: columns for Saved, In progress, Applied, Interview, Declined, and Archived, with a few job cards.](docs/images/job-tracker.png)
 
+Each job can have its own cover letter and resume, written from your resume and profile in your voice. They come out as print-ready pages with your signature, photo, and links. Press Edit to change the words, add or remove sections, jobs, bullets, and links, or hide your photo or logo, then save it as a PDF.
+
+![A tailored resume for Airyka Acorn in edit mode: buttons to hide the logo, photo, pronouns, and headline, arrows and remove buttons on each section, and Add a bullet, Add a job, and Add a section.](docs/images/resume-editor.png)
+
 ### People
 
 A card for each person you'd like to stay in touch with, with how you know them, how close you are, and a nudge when it's been a while. Filters, warmth words, and pictures (letters, photos, or your own sketches) are yours to set.

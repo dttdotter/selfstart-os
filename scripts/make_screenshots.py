@@ -142,6 +142,8 @@ def main():
     shot("growing-guide", "pages/getting-started.html", h=1000, js='document.querySelector(".gs-letter").remove()')   # the steps, not the letter
     shot("weekly-digest", "pages/me/weekly-digest.html", h=1000)
     shot("job-tracker", "pages/job-tracker.html", w=1600, store={"selfstart-jobs-view": "full"})   # Full cards, wide enough for all six columns
+    shot("resume-editor", "pages/applications/greenway-energy-co-op-education-program-manager/resume.html", h=1000,   # a tailored resume in edit mode
+         js='document.getElementById("doc-edit").click();document.activeElement.blur();scrollTo(0,0)')
     shot("people", "pages/people.html")
     shot("goals", "pages/goals.html", h=1000)
     shot("onboarding", "pages/onboarding.html", h=800, store={"selfstart-motion": "off"}, wait=5000)

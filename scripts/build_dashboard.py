@@ -15645,6 +15645,7 @@ DOC_EDIT_JS = r"""
         .then(function () { dirty = false; location.reload(); }, function (x) { say(x.message); });
       return;
     }
+    if (window.ssSaveHelp) { window.ssSaveHelp(); return; }   // a page that explains saving its own way, like the live demo
     // Not running SelfStart OS: hand over the Markdown, so nothing is lost
     var a = make("a", null, "download the new file"); a.href = URL.createObjectURL(new Blob([text], { type: "text/markdown" }));
     a.download = path.split("/").pop();
