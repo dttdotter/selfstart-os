@@ -5,6 +5,9 @@
 
 Put the words in .private-words (one per line, never committed): your full name, email, the names of people you know,
 employers, anything that should never be public. Exits with 1 when it finds any, so it can guard a git hook.
+
+A phrase you've chosen to publish, like a link to your own site, can go in .private-allow (one exact phrase per line, also
+never committed). Only that exact phrase is allowed: the same word anywhere else is still found.
 """
 
 import subprocess
@@ -13,6 +16,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 LIST = ROOT / ".private-words"
+ALLOW = ROOT / ".private-allow"
 
 
 def main():
@@ -20,17 +24,21 @@ def main():
         print("No .private-words file yet. Add one word or name per line, then run this again.")
         return 0
     words = [w.strip() for w in LIST.read_text(encoding="utf-8").splitlines() if w.strip() and not w.startswith("#")]
+    allowed = [a.strip().lower() for a in ALLOW.read_text(encoding="utf-8").splitlines()
+               if a.strip() and not a.startswith("#")] if ALLOW.exists() else []
     files = subprocess.run(["git", "ls-files", "--cached", "--others", "--exclude-standard"], cwd=ROOT, capture_output=True, text=True).stdout.split()
     hits = {}
     for rel in files:
         f = ROOT / rel
-        if rel == ".private-words" or not f.is_file():
+        if rel in (".private-words", ".private-allow") or not f.is_file():
             continue
         try:
             text = f.read_text(encoding="utf-8")
         except (UnicodeDecodeError, OSError):
             continue
         low = text.lower()
+        for a in allowed:            # phrases chosen to publish are taken out before looking
+            low = low.replace(a, " ")
         for w in words:
             n = low.count(w.lower())
             if n:

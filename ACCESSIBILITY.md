@@ -25,14 +25,18 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the broader contribution guidelines.
 
 ## Reporting a barrier
 
-Please open an issue on this repository with "Accessibility" in the title. Include what you can:
+**[Report a barrier, no account needed](https://dottdotter.com/accessibility.html#report-selfstart)**: a short form on Dott's site that goes straight to Dott, who maintains SelfStart OS. Your name is optional.
+
+Or, if you have a GitHub account, [open an accessibility issue on GitHub](https://github.com/dttdotter/selfstart-os/issues/new?title=Accessibility%3A%20&body=%2A%2AWhat%20were%20you%20trying%20to%20do%2C%20and%20where%3F%2A%2A%20%28the%20file%2C%20page%2C%20or%20section%29%0A%0A%0A%2A%2AWhat%20happened%2C%20and%20what%20did%20you%20expect%20instead%3F%2A%2A%0A%0A%0A%2A%2AYour%20editor%20or%20browser%2A%2A%20%28and%2C%20if%20it%20helps%2C%20your%20assistive%20technology%20and%20its%20version%29%0A%0A%0A%2A%2AAn%20idea%20for%20fixing%20it%2A%2A%20%28optional%29%0A%0A%0AYou%20don%27t%20need%20to%20share%20a%20disability%20or%20diagnosis.%20Please%20leave%20out%20private%20notes%2C%20other%20people%27s%20information%2C%20and%20passwords.), with these questions ready to answer.
+
+Include what you can:
 
 - The affected file or section and what you were trying to do.
 - What happened and what you expected instead.
 - Your editor or browser and, if relevant, assistive technology and version.
 - A suggested improvement, if you have one.
 
-You do not need to disclose a disability or diagnosis. Share only a minimal, sanitized example, never your private notes, other people's information, credentials, or private message transcripts. Follow [PRIVACY.md](PRIVACY.md). If you cannot use GitHub Issues, someone you trust can submit a sanitized report on your behalf.
+You do not need to disclose a disability or diagnosis. Share only a minimal, sanitized example, never your private notes, other people's information, credentials, or private message transcripts. Follow [PRIVACY.md](PRIVACY.md).
 
 ## Reference
 

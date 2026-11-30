@@ -22,6 +22,9 @@ OUT = ROOT / "docs" / "images"
 VIBES = ("breton", "garden", "asawa", "lavender", "terminal")
 
 
+# Screenshots always show a morning, 9:30, so the greeting says Good morning whenever they're taken
+MORNING = '(function(){var R=Date,t=new R();t.setHours(9,30,0,0);var off=t-R.now();function D(){var a=[].slice.call(arguments);return a.length?new (Function.prototype.bind.apply(R,[null].concat(a)))():new R(R.now()+off)}D.prototype=R.prototype;D.now=function(){return R.now()+off};D.UTC=R.UTC;D.parse=R.parse;window.Date=D})();'
+
 def chrome():
     for c in ("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", shutil.which("google-chrome"),
               shutil.which("chromium"), shutil.which("chrome")):
@@ -117,7 +120,7 @@ def main():
         t = re.sub(r'(<input[^>]*name="vibe"[^>]*?) checked', r"\1", t).replace(f'id="vibe-{vibe}"', f'id="vibe-{vibe}" checked')
         t = re.sub(r'(<input[^>]*name="theme"[^>]*?) checked', r"\1", t).replace(f'id="theme-{theme}"', f'id="theme-{theme}" checked')
         keep = {"selfstart-welcomed": "1", **(store or {})}
-        pre = ('<script>sessionStorage.setItem("selfstart-booted","1");sessionStorage.setItem("selfstart-printed","1");'
+        pre = ('<script>' + MORNING + 'sessionStorage.setItem("selfstart-booted","1");sessionStorage.setItem("selfstart-printed","1");'
                + "".join(f'try{{localStorage.setItem("{k}","{v}")}}catch(e){{}}' for k, v in keep.items()) + "</script>")
         post = f'<script>addEventListener("load",function(){{setTimeout(function(){{{js}}},300)}})</script>' if js else ""
         copy = (ROOT / page).with_name(".shot-" + Path(page).name)   # beside the page, so its links and pictures still load
