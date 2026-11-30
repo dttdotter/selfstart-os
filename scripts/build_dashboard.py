@@ -15002,7 +15002,7 @@ def job_tracker_page():
     tiles = "".join(f'<li><strong>{n}</strong> {w}</li>' for n, w in stats)
     if ahead:
         tiles += f'<li><strong>{html.escape(ahead[0].strftime("%b"))} {ahead[0].day}</strong> next check-in</li>'
-    head = (f'<header class="app-bar"><span class="app-mark" aria-hidden="true">{icon("briefcase")}</span><div class="app-name"><h1>Job tracker</h1><p>you&rsquo;s search, one window</p></div>'
+    head = (f'<header class="app-bar"><span class="app-mark" aria-hidden="true">{icon("briefcase")}</span><div class="app-name"><h1>Job tracker</h1><p>Your whole job search, in one window</p></div>'
             f'<ul class="app-stats">{tiles}</ul><a class="btn btn--primary" href="#add-job" data-qa="job">{icon("plus")}Add a job</a></header>')
     main = (f'<style>{APP_CSS}</style><div class="tracker-app">{head}{job_tracker_html(section(job, "Applications"), Path("workstreams/job-search"), own_window=True)}</div>')
     return shell("Job tracker", main, current="pages/job-tracker.html", crumbs=[("dashboard.html", "Dashboard"), ("pages/workstreams/job-search.html", "Job search")])
@@ -15193,6 +15193,8 @@ JOB_CSS = """
 @container (min-width: 70rem) {
   .jt-board { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .jt-picker { display: none; }
+  /* Full cards need room: each column keeps at least 12.5rem, and the board scrolls sideways inside itself when six don't fit */
+  #job-tracker:not(.is-compact) .jt-board { grid-template-columns: repeat(6, minmax(12.5rem, 1fr)); overflow-x: auto; padding-bottom: 0.5rem; }
 }
 @container (max-width: 69.99rem) {
   #job-tracker:has(#jv-saved:checked) .jt-col:not([data-status="saved"]),

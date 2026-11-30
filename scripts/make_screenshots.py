@@ -79,9 +79,9 @@ def main():
     shot("dashboard", "dashboard.html")
     shot("dashboard-dark", "dashboard.html", theme="dark")
     shot("welcome", "dashboard.html", hash_="#welcome", store={"selfstart-welcomed": ""}, wait=9000)
-    shot("growing-guide", "pages/getting-started.html", h=1000)
+    shot("growing-guide", "pages/getting-started.html", h=1000, js='document.querySelector(".gs-letter").remove()')   # the steps, not the letter
     shot("weekly-digest", "pages/me/weekly-digest.html", h=1000)
-    shot("job-tracker", "pages/job-tracker.html")
+    shot("job-tracker", "pages/job-tracker.html", w=1600, store={"selfstart-jobs-view": "full"})   # Full cards, wide enough for all six columns
     shot("people", "pages/people.html")
     shot("goals", "pages/goals.html", h=1000)
     shot("onboarding", "pages/onboarding.html", h=800, store={"selfstart-motion": "off"}, wait=5000)
