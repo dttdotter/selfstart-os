@@ -44,3 +44,5 @@ Which evidence and tradeoffs mattered most?
 - Observable result:
 - Source:
 - What changed in the current context:
+
+<!-- SelfStart OS grows out of Leadership OS starter by Allie Thu: https://github.com/alliethu/leadership-os-starter and https://alliethu.com/tinkering/leadership-os -->

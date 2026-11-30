@@ -1,51 +1,70 @@
-# My leadership profile
+# My profile
 
-This profile is for durable context. Keep weekly status in `weekly-digest.md`.
+- Name: Airyka Acorn
+- Pronouns: she/her
+- Headline: Museum educator moving into community program leadership
+- Location: Minneapolis, Minnesota
+- Website: example.com
+- LinkedIn: linkedin.com/in/example
 
-## Current responsibilities
+## In my words
 
-Prompt: What outcomes, teams, systems, or work areas are you accountable for?
+I help people feel at home in places that can feel like they're not for them. For seven years I've turned big ideas into hands-on programs at a science museum, for school groups, families, and neighbors who'd never been inside.
 
-- Add confirmed responsibilities here.
+## Focus areas
 
-## Leadership intent
+- Job search: program leadership roles in health, climate, learning, and public service
+- People: one real conversation a week
+- Website: a simple site with my story and three programs I'm proud of
 
-Prompt: What kind of leadership practice are you trying to build?
+## Intent
 
-- Add a concise statement here.
+Lead community programs at an organization that measures success by who it reaches, not just how many.
 
-## Decision principles
+## Target roles
 
-Prompt: What principles help you make tradeoffs when goals conflict?
+- Program Manager, Community Programs Lead, or Education Program Manager
+- Outreach and engagement roles with a team to grow
+- Available in about two months
 
-- Add confirmed principles here.
+## Target organizations
 
-## Working and communication preferences
+- Public agencies, nonprofits, and mission-driven companies in health and care, climate and energy, and education and culture
+- Hybrid in the Twin Cities, or remote in the US
 
-Prompt: How should an agent structure information, express uncertainty, and challenge your thinking?
+## Background (public only)
 
-- Detail level:
-- Challenge style:
-- Preferred decision format:
-- Preferred action format:
-- Words or tones to avoid:
+- Lakeshore Science Museum: Educator, then Senior Educator and Community Programs Coordinator, 2019 to now.
+- Earlier: a middle school science teacher, and a summer camp director
+- Strengths: building programs from scratch, partnerships with community groups, training volunteers
 
-## Current growth edges
+## Skills
 
-Prompt: What capabilities are you intentionally practicing? Keep this self-authored and specific.
+- Programs: design, budgets, evaluation, and grant reports
+- People: training, facilitation, and working with community partners
 
-- Add a current practice here.
+## Beyond work
+
+- Pottery, long bike rides, and a Saturday book club
+
+## Writing themes
+
+1. Making public places feel welcoming
+2. Learning that happens outside classrooms
+
+## Working preferences
+
+- Detail: short and scannable. Lead with the answer.
+- Challenge: direct, and kind.
+- Cadence: weekly review every Friday, about 20 minutes.
+- Voice: use she/her for me.
 
 ## Boundaries
 
-Prompt: What should this system never store, infer, decide, or do?
-
-- Do not record a decision as final without confirmation.
-- Do not add consequential judgments about another person without approval.
-- Add personal boundaries here.
+- Only public information about past employers.
+- People cards hold professional, shareable context only.
 
 ## Maintenance
 
-- Last reviewed: YYYY-MM-DD
+- Last reviewed: 2026-11-23
 - Review cadence: monthly
-- Sources: self-authored and confirmed

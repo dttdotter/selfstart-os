@@ -16,7 +16,7 @@ Each skill in this directory has a `SKILL.md` file with:
 Name the skill in your prompt and provide the current goal. For example:
 
 ```text
-Use the weekly-leadership-review skill. Review this week's evidence, identify
+Use the weekly-review skill. Review this week's evidence, identify
 the decisions and tensions that need my attention, and do not write back until
 I approve the draft.
 ```
@@ -59,3 +59,7 @@ description: A specific description of when this skill should be used.
 ```
 
 Keep the skill narrow enough that a user can predict what it will do.
+
+---
+
+SelfStart OS grows out of [Leadership OS starter](https://github.com/alliethu/leadership-os-starter) by [Allie Thu](https://alliethu.com/tinkering/leadership-os). Thank you, Allie.

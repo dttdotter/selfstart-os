@@ -1,0 +1,29 @@
+{
+ "name": "Airyka Acorn",
+ "words": "I help people feel at home in places that can feel like they're not for them. For seven years I've turned big ideas into hands-on programs at a science museum, for school groups, families, and neighbors who'd never been inside.",
+ "intent": "Lead community programs at an organization that measures success by who it reaches, not just how many.",
+ "companies": [
+  "Cedar Public Library Foundation",
+  "Greenway Energy Co-op",
+  "Harbor Food Network",
+  "Northline Transit",
+  "Riverbend Health Collective"
+ ],
+ "people": [
+  "leaf-lighten",
+  "present-futura",
+  "sea-sway",
+  "windy-woven"
+ ],
+ "projects": [
+  "website"
+ ],
+ "project_titles": [
+  "Website"
+ ],
+ "reviews": [
+  "2026-11-27.md"
+ ],
+ "goals": "# Goals OS\n\nThe goals you set for each week, newest first. Set them on the Goals page, or write them here.\n\n## Week of 2026-11-30\n\n- Job search: 2 applications\n- People: 2 people\n- Website: 3 hours\n- Bike rides: 3 rides\n\n## Week of 2026-11-23\n\n- Job search: 2 applications\n- People: 1 person\n",
+ "boards": "# Job boards\n\nThe job boards the Job board panel reads, once a day. Add any board that offers a feed (RSS, Atom, or JSON). Look for an RSS link on a board's search page, often at the bottom, then paste it here.\n\n## Boards\n\n- [Remotive, Education](https://remotive.com/api/remote-jobs?category=education)\n- [Remotive, Project management](https://remotive.com/api/remote-jobs?category=project-management)\n- [We Work Remotely, Management](https://weworkremotely.com/categories/remote-management-and-finance-jobs.rss)\n\n## Fit\n\n- Looking for: program manager, program lead, programs, education, outreach, community, engagement, learning\n- Skip: intern, engineer, developer, sales, account executive\n- Places: remote, usa, united states, minnesota, minneapolis\n"
+}

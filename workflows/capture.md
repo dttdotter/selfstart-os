@@ -47,3 +47,7 @@ Approval is required before recording a consequential judgment about a person, c
 - no unnecessary sensitive detail was copied
 - commitments and decisions are clearly confirmed or proposed
 - any digest update is approved or listed as proposed
+
+---
+
+SelfStart OS grows out of [Leadership OS starter](https://github.com/alliethu/leadership-os-starter) by [Allie Thu](https://alliethu.com/tinkering/leadership-os). Thank you, Allie.

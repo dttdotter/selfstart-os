@@ -58,3 +58,7 @@ Code and current system behavior outrank stale diagrams. A confident expert stat
 ## Stop conditions
 
 Stop if primary evidence is inaccessible, safety or security impact needs specialist review, claims cannot be attributed, or the next step would change a system.
+
+---
+
+This skill comes from [Leadership OS starter](https://github.com/alliethu/leadership-os-starter) by [Allie Thu](https://alliethu.com/tinkering/leadership-os). Thank you, Allie.

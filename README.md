@@ -1,178 +1,178 @@
-# Leadership OS starter
+# SelfStart OS
 
-A small, Markdown-first way to keep useful leadership context over time.
+A private, Markdown-first place for your job search, the people you meet, and your own projects, with a dashboard that turns your notes into a week you can actually see.
 
-Leadership work rarely stays in one lane. A morning might move from a 1:1 to a product question, a technical deep dive, and hands-on building. The details that make those conversations useful are often scattered across notes or left in memory.
+![The SelfStart OS dashboard for Airyka Acorn, a made-up example person: a greeting, four tiles (A clear day, Your goals, Week Zine, Growing guide), and This week's numbers for people, plans, commitments, and decisions.](docs/images/dashboard.png)
 
-This starter gives that context a simple home. AI can help organize evidence, notice patterns, and draft options, but you still make the calls.
+SelfStart OS grows out of [Leadership OS starter](https://github.com/alliethu/leadership-os-starter) by [Allie Thu](https://alliethu.com/tinkering/leadership-os), and began as a fork of it. Her idea is the heart of it: keep the context that matters in plain Markdown, use AI to organize evidence and draft options, and keep every decision yours. SelfStart OS adds a dashboard and a set of pages for people building their next chapter, whether that's a new role, a creative project, or anything else.
 
-Most of the work this starter supports is not code. It is designed for the GitHub Copilot app, where leaders and builders can keep conversation, repository files, focused skills, working artifacts, and separate sessions connected. The Markdown files remain portable and readable without Copilot.
+Every screenshot here shows Airyka Acorn, a made-up museum educator looking for her next role. None of it is real.
 
-The practice is a loop:
+## The loop
 
-1. Save the evidence that will matter later.
-2. Use a focused skill to work through a specific task.
-3. Turn useful output into a decision, action, or open question.
-4. Write confirmed outcomes back so the next conversation starts with better context.
+1. Save what will matter later: a coffee, an application, a decision, a link.
+2. Ask your AI assistant to help with one task, using a focused skill.
+3. Turn what's useful into a decision, a commitment, or an open question.
+4. Write the outcome back, so next week starts with better context.
 
-Markdown remains the readable source of truth, with no plugin required. Version 1 has no integrations, credentials, database, dashboard, or scheduled automation.
+Markdown stays the source of truth. The dashboard is a view built from it, and you can read and edit every file without it.
 
-## Everyday use
+## A quick tour
 
-- Prepare for a 1:1 with past conversations, commitments, and open questions in view.
-- Turn meetings, messages, research, and issue history into a plan, update, brief, or guide.
-- Shape and test product direction through research, a prototype, critique, and a durable decision.
-- Give a separate session a bounded job, review its output, and bring the useful result back.
-- Resume work after a few days without rebuilding the context from scratch.
+### Welcome, and the Growing guide
 
-## Who this is for
+The first time you open SelfStart OS, a short welcome plants a row of seeds and grows a seedling, then offers the Growing guide: 10 steps to make it yours. Each step ticks itself once it's in your notes, and the guide stays on the dashboard until you're done or hide it.
 
-Use this starter if you lead people or work and want to:
+![The welcome: "Welcome, SelfStarter. This OS is yours to grow.", a row of seeds leading to a seedling, two short lines, and an Open the Growing guide button.](docs/images/welcome.png)
 
-- carry context across weeks instead of reconstructing it each time
-- distinguish sourced facts from interpretation
-- use AI across different leadership modes without giving it decision authority
-- keep personal, official, and public records within clear boundaries
-- begin manually, then automate only practices that have earned trust
+![The Growing guide: a letter from Dott, signed by hand, then the steps, each with a hand-drawn sketch, a sentence on why it helps, and one button.](docs/images/growing-guide.png)
 
-## How this differs from a second brain
+### The dashboard
 
-A second brain usually helps collect and find information. A leadership OS keeps the context behind your work usable as situations change.
+What now, and who needs you. A greeting, the day at a glance, this week's numbers, Do next as piles or a list, and the people with something coming up. It follows your computer's light or dark setting.
 
-| Collection system | Leadership OS |
-| --- | --- |
-| Stores useful material | Keeps a current view tied to evidence |
-| Retrieves related notes | Uses a focused skill with clear limits |
-| Produces summaries | Separates facts, interpretation, decisions, and questions |
-| Ends at an output | Saves confirmed outcomes for next time |
-| Treats more capture as progress | Keeps only context that improves future leadership work |
+![The dashboard in dark mode.](docs/images/dashboard-dark.png)
 
-This is not a meeting summarizer or knowledge graph, and it is not an autonomous assistant acting on your behalf. The agent helps you work with context. You remain responsible for interpretation, decisions, people actions, and external communication.
+### The Weekly Digest
 
-## Architecture
+A newspaper front page for your week: a look back at what you did, and the week ahead.
 
-```mermaid
-flowchart LR
-    E[Raw evidence] --> C[Current context]
-    C --> S[Focused skill]
-    S --> O[Draft output]
-    O --> A{Approval needed?}
-    A -->|No| W[Allowed writeback]
-    A -->|Yes| H[Leader review]
-    H --> W
-    W --> D[Decisions and living digests]
-    D --> C
-```
+![The Weekly Digest: "You wrapped up 2 of 3 plans, applied to 2 jobs, and connected with 1 person.", with tabs for Last week and The week ahead.](docs/images/weekly-digest.png)
 
-Raw logs preserve history. Living digests hold the current picture. Profiles hold context that stays useful. Decision records capture commitments and rationale. Skills and workflows set clear limits on how an agent may use and update them. See [ARCHITECTURE.md](ARCHITECTURE.md) for the full model.
+### Job search
 
-## Quick start in under 10 minutes
+A job tracker board from Saved to Archived, target companies, focus companies with a fit score, and a Job board panel that reads any job boards you choose.
 
-1. **Minute 1:** Click **Use this template** to create a private repository, or download and copy the files into a private folder. Do not add personal leadership context to a public fork.
-2. **Minutes 2 to 4:** Open the repository in GitHub Copilot and use [`prompts/bootstrap.md`](prompts/bootstrap.md) to answer one question at a time.
-3. **Minutes 5 to 6:** Save the resulting durable context in [`me/_profile.md`](me/_profile.md).
-4. **Minutes 7 to 8:** Add current facts and source references to [`me/weekly-digest.md`](me/weekly-digest.md).
-5. **Minutes 9 to 10:** Run the first prompt below and approve only the updates you want to keep.
+![The job tracker: columns for Saved, In progress, Applied, Interview, Declined, and Archived, with a few job cards.](docs/images/job-tracker.png)
 
-Start with low-sensitivity material. Read [PRIVACY.md](PRIVACY.md) before adding information about another person.
+### People
 
-**Privacy check:** A private repository is not automatically an approved place for employee data. Before adding real people context or using it with AI, check your employer's policies and applicable privacy requirements. If approval is unclear, keep the system focused on your own work, decisions, and non-sensitive project context.
+A card for each person you'd like to stay in touch with, with how you know them, how close you are, and a nudge when it's been a while. Filters, warmth words, and pictures (letters, photos, or your own sketches) are yours to set.
 
-## First three prompts
+![The People page: four people as cards, each with a letter, a closeness tag, and how Airyka knows them, plus filters along the top.](docs/images/people.png)
 
-1. `Read README.md, PRIVACY.md, me/_profile.md, and me/weekly-digest.md. Help me identify the three leadership threads that most need attention this week. Separate facts, interpretation, and questions. Do not edit files.`
-2. `Use the weekly-leadership-review skill. Draft a weekly review from the evidence already in this repository. Flag missing sources and ask for approval before updating any digest or decision record.`
-3. `Use the leadership-os-audit skill. Check whether my digests are current, decisions are traceable, and private details are stored in the right place. Recommend the smallest useful cleanup.`
+### Goals
 
-## Repository map
+Set your own goals for each week: a number to count, like jobs to apply to or events to go to, a goal in your own words, or anything else you add. SelfStart OS counts what it can from your notes.
 
-```text
-.
-├── .github/
-│   ├── copilot-instructions.md
-│   └── skills/
-│       ├── README.md
-│       ├── leadership-os-audit/SKILL.md
-│       ├── manager-coaching-partner/SKILL.md
-│       ├── product-design-partner/SKILL.md
-│       ├── technical-sensemaking-partner/SKILL.md
-│       └── weekly-leadership-review/SKILL.md
-├── me/
-│   ├── _profile.md
-│   ├── decisions-log.md
-│   ├── relationships.yml
-│   └── weekly-digest.md
-├── people/
-│   └── example-person/
-│       ├── _profile.md
-│       ├── conversation-log.md
-│       └── digest.md
-├── prompts/
-│   └── bootstrap.md
-├── templates/
-│   ├── conversation-entry.md
-│   ├── decision.md
-│   ├── digest.md
-│   └── workstream.md
-├── workflows/
-│   ├── capture.md
-│   ├── system-audit.md
-│   └── weekly-review.md
-├── workstreams/
-│   └── example-workstream/
-│       ├── digest.md
-│       └── meeting-log.md
-├── .gitignore
-├── ACCESSIBILITY.md
-├── ARCHITECTURE.md
-├── CONTRIBUTING.md
-├── LICENSE
-├── PRIVACY.md
-└── README.md
-```
+![Goals: a card per area with What to count choices, like Jobs to apply to, Events to go to, Hours of focus, In my words, and Not this week, and a slider.](docs/images/goals.png)
+
+### ONboarding, Print this week, and your profile
+
+ONboarding plays your coming week as a slideshow. Print this week folds the week into a small zine to print and doodle on. Your profile holds who you are and what you're looking for, in your own words.
+
+![ONboarding: a slide that says "ONboarding. Good evening, Airyka. Here is your week of Nov 30 to Dec 6."](docs/images/onboarding.png)
+
+![Print this week: a preview of the Week Zine with choices for layout, color, style, and vibe, and a Print No. 1 button.](docs/images/print-week.png)
+
+![The profile page for Airyka Acorn, with sections for November focus, In my words, Focus areas, and more.](docs/images/profile.png)
+
+### Make it yours
+
+Five vibes, each in light and dark. Sign your name, draw a little logo, or any shape, and it becomes your logo with the OS badge added. Pick your own AI assistant and notes app, and every button follows.
+
+![The same dashboard in the five vibes: Breton, Garden, Asawa, Lavender, and Terminal.](docs/images/vibes.png)
+
+![Your logo: the SelfStart logo in your theme, light and dark, with examples of a signature, a little logo, and a shape.](docs/images/logo.png)
+
+![Your tools: pulldowns for your AI assistant, where you paste prompts, and your notes app, with a preview of how buttons will read.](docs/images/tools.png)
+
+## What's inside
+
+- **Dashboard:** what now and who needs you. A greeting, today's progress, Do next as piles or a list, the people with something coming up, and a Job board panel.
+- **Growing guide:** 10 steps to make it yours, each ticking itself as you go.
+- **Weekly Digest:** a newspaper front page for the week, with a look back at what you did and the week ahead.
+- **Weekly reviews:** a calm Friday review, saved in full to look back on.
+- **ONboarding:** your week as a slideshow, ending on a short note for the week.
+- **Job search:** a job tracker board, target companies, focus companies with a fit score and a page each, and a log.
+- **Job board:** jobs from any boards you choose (RSS, Atom, or JSON feeds), ranked by what you're looking for.
+- **People:** a card for each person you'd like to stay in touch with, with tags, warmth, conversation history, open promises, and check-in nudges.
+- **Events:** what each event led to, with prep, Add to Calendar, and a library of past events.
+- **Links:** everything worth finding again, with pictures.
+- **Goals OS:** the goals you set for each week, with progress you can see.
+- **Card OS:** your profile dealt as cards, to pick three as your focus for the month.
+- **Profile and Futurecast:** who you are and what you're looking for, plus playful futures from your own goals.
+- **Activity:** a changelog of the last two weeks.
+- **Print this week:** a folded Week Zine to print, with your own art on the cover if you like, and a zine archive.
+- **Your projects:** every folder in `workstreams/` becomes its own tab, pile, and goal.
+
+Everything works by keyboard, follows reduced motion, and meets contrast in every theme, light and dark. See [ACCESSIBILITY.md](ACCESSIBILITY.md).
+
+## Quick start
+
+You need Python 3.9 or newer. The dashboard builds anywhere Python runs, and the optional background jobs use macOS.
+
+1. **Make your own private copy.** Clone or download this repository into a private folder or a private repository. Once it holds your real notes, never push it to a public fork.
+2. **Add your name:** `python3 scripts/sample_data.py --blank --force --name Sam --pronouns she/her` sets up empty starter files with your name and pronouns.
+3. **Open it:** `python3 scripts/open.py` builds your pages, starts SelfStart OS on this computer, and opens the dashboard in your browser, ready to save. The first time, a short welcome offers the Growing guide (also under More, and in About SelfStart OS), whose steps tick themselves as you go. Every empty page says what will show up there and the one thing that starts it.
+4. **Fill in your profile:** open the profile page and press Ask Claude to interview me, or use [`prompts/bootstrap.md`](prompts/bootstrap.md).
+
+Want a tour first? `python3 scripts/sample_data.py --force` fills in Airyka Acorn, the made-up person in these screenshots, with people, organizations, events, and a website project dated around this week. Run the `--blank` line again when you're ready to start for real.
+
+## Your tools
+
+SelfStart OS is plain Markdown files with a dashboard built from them, so it works with the tools you already like.
+
+- **Notes:** any app that opens Markdown, like Obsidian, VS Code, iA Writer, Typora, or TextEdit.
+- **AI:** any assistant that can read and edit files in a folder, like Claude Code, GitHub Copilot, Cursor, Codex, or Gemini CLI. Instructions live in [`AGENTS.md`](AGENTS.md), [`CLAUDE.md`](CLAUDE.md), and [`.github/copilot-instructions.md`](.github/copilot-instructions.md), which all point to the same rules. Skills in `.github/skills/` work as slash commands in Claude Code, and any other tool can read and follow them.
+- **Name yours** on the Your tools page, from Settings, or under Your tools in `settings.md`. Every button follows: "Ask Claude" becomes "Ask Copilot", and "Edit in Obsidian" becomes "Edit in VS Code". Edit buttons open files right in Obsidian, VS Code, Cursor, Windsurf, Zed, or VSCodium, and open the file itself with any other app.
+- **No AI at all?** Every prompt is plain words you can follow yourself, and Save buttons save on their own while SelfStart OS is running.
+
+I made SelfStart OS with Claude Code and Obsidian. Neither is required.
+
+## Saving from the page
+
+While SelfStart OS is running (`python3 scripts/open.py`), you can save right from the page: set your goals, move a card, mark it done, add a job, a person, or a link. Opened as a plain file, `dashboard.html` still reads fine, and each Save button says how to start SelfStart OS, or copies a prompt for your AI assistant instead.
+
+SelfStart OS's helper listens only on your computer, refuses any change without its secret, and never deletes anything. Stop it with `python3 scripts/open.py stop`. On a Mac, `zsh scripts/move-helper.sh on` starts it on its own at login, and `zsh scripts/auto-rebuild.sh on` keeps the pages rebuilding as your notes change. If port 8765 is taken, set another with a line like `- Helper port: 8766` in `settings.md`.
+
+## Add a project
+
+Copy [`templates/workstream.md`](templates/workstream.md) to `workstreams/<project-name>/digest.md` and fill in the top lines. It gets its own menu item, pile, and goal. Its `- Icon:`, `- Color:`, and `- Words:` lines set how it looks and which tasks land in its pile.
+
+## Add a job board
+
+List any job board's feed in `me/job-boards.md`, with what you're looking for, what to skip, and where. `scripts/fetch_jobs.py` reads each board at most once a day, follows each site's robots.txt, and never sends anything back.
 
 ## Skills
 
-Skills are small instruction sets for recurring tasks. Each one names the evidence it needs, the steps it may take, the output it should produce, and what needs your approval before it is saved.
+Skills are small instruction sets for recurring tasks. In Claude Code they work as slash commands, and any other AI tool can read and follow them.
 
-- [`weekly-leadership-review`](.github/skills/weekly-leadership-review/SKILL.md) connects the past week to current priorities and decisions.
-- [`manager-coaching-partner`](.github/skills/manager-coaching-partner/SKILL.md) prepares evidence-based coaching without diagnosing or making people decisions.
-- [`product-design-partner`](.github/skills/product-design-partner/SKILL.md) clarifies user problems, tradeoffs, and learning plans.
-- [`technical-sensemaking-partner`](.github/skills/technical-sensemaking-partner/SKILL.md) builds an accurate technical model while preserving uncertainty.
-- [`leadership-os-audit`](.github/skills/leadership-os-audit/SKILL.md) checks freshness, traceability, privacy, and writeback hygiene.
+- [`weekly-review`](.github/skills/weekly-review/SKILL.md): the Friday review, saved in full.
+- [`coffee-prep`](.github/skills/coffee-prep/SKILL.md) and [`coffee-capture`](.github/skills/coffee-capture/SKILL.md): walk into a conversation warm, and write down what you agreed the same day.
+- [`job-tailor`](.github/skills/job-tailor/SKILL.md): match your work to a posting and draft a short cover note.
+- [`people-os`](.github/skills/people-os/SKILL.md): turn a photo of your sketch of someone into their portrait.
+- [`selfstart-audit`](.github/skills/selfstart-audit/SKILL.md): check freshness, sources, and privacy.
+- [`product-design-partner`](.github/skills/product-design-partner/SKILL.md), [`technical-sensemaking-partner`](.github/skills/technical-sensemaking-partner/SKILL.md), and [`manager-coaching-partner`](.github/skills/manager-coaching-partner/SKILL.md), from Allie Thu's Leadership OS starter.
 
-See [the skills guide](.github/skills/README.md) to customize or add a skill.
+## Accessibility
 
-## Privacy reminder
+Everything works by keyboard with a visible focus ring, follows your reduce motion setting and the Animations switch, offers a high contrast mode, reflows to a phone, and meets text contrast in every vibe, light and dark. [ACCESSIBILITY.md](ACCESSIBILITY.md) shows each of these, says how it's checked, and how to report a barrier.
 
-This repository structure is public, but a populated leadership OS usually should not be.
+## Privacy
 
-- Do not copy private messages, credentials, medical details, compensation data, legal advice, or investigation material into the system.
-- Do not treat inference as fact.
-- Link to official systems of record instead of duplicating sensitive records.
-- Get approval before sending messages, changing external systems, or recording consequential judgments about people.
-- Review every file before publishing or sharing it.
+This repository's structure is public. A filled-in SelfStart OS should stay private.
 
-The practical policy is in [PRIVACY.md](PRIVACY.md).
+- People cards hold only professional, shareable context and what you agreed. Never health, family details, or anything said in confidence.
+- Never store credentials, private message transcripts, or official records.
+- Before sharing anything, run `python3 scripts/check_private.py` with your own `.private-words` list.
 
-## Progressive roadmap
+The full policy is in [PRIVACY.md](PRIVACY.md).
 
-Keep each stage until it feels reliable.
+## Make it yours
 
-1. **Manual context:** Maintain profiles, logs, digests, and decisions in Markdown.
-2. **Repeatable practice:** Customize skills and run the documented workflows by hand.
-3. **Assisted capture:** Add local, reviewable helpers that draft entries from user-provided material.
-4. **Selective connections:** Consider read-only access to approved sources with clear provenance and retention rules.
-5. **Careful automation:** Automate only stable tasks, keep visible logs, and require approval for external or consequential actions.
+- **Words:** every empty state lives in `scripts/empty_states.py`, and `pages/empty-states.html` shows them all.
+- **Vibes:** pick a theme in Settings on any page.
+- **Logo:** select Make it yours beside the logo, then sign your first name, draw a logo, or any shape on paper, and upload a photo. The OS badge is added for you.
+- **Tools:** pick your AI assistant and notes app on the Your tools page, from Settings.
 
-A later version can add a nightly review across approved sources. It should update only the context that matters, say when a source is incomplete, verify exact outcomes, and propose changes without silently rewriting the leader's plan.
+## Credits
 
-Slack, WorkIQ, email, dashboards, databases, and scheduled workflows are possible later upgrades. They are intentionally not implemented in version 1.
+- **A big thank you to Allie Thu.** SelfStart OS is a fork of her [Leadership OS starter](https://github.com/alliethu/leadership-os-starter), under the MIT License, and her writing on [Leadership OS](https://alliethu.com/tinkering/leadership-os) is where the idea began.
+- Printer paper (the Terminal vibe, light) and the boot screen are a creatively modified homage, with love, to Susan Kare's 1984 Macintosh icons and Happy Mac, and to Apple's ImageWriter II and rainbow logo. Those designs belong to Apple and aren't covered by this project's MIT license. The printer's sound is from Dott's own ImageWriter.
+- The SelfStart wordmark is set in [Atkinson Hyperlegible Next](https://www.brailleinstitute.org/freefont/) by the Braille Institute, and the OS badge in [Space Mono](https://github.com/googlefonts/spacemono) by Colophon, both under the SIL Open Font License.
+- SelfStart OS by Dott, grown from their own Dott OS.
 
-## Contributing
+## License
 
-Keep the starter compact, portable, and safe to make public. See [CONTRIBUTING.md](CONTRIBUTING.md).
-
-See [ACCESSIBILITY.md](ACCESSIBILITY.md) for accessibility guidance and how to report barriers.
-
-Licensed under the [MIT License](LICENSE).
+[MIT License](LICENSE).

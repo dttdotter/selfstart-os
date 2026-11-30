@@ -14,7 +14,7 @@ Keep the leadership OS current, traceable, private, and small enough to use.
 ## Steps
 
 1. Define the file scope and audit period.
-2. Run the leadership-os-audit skill.
+2. Run the selfstart-audit skill.
 3. Check digest freshness and evidence links.
 4. Sample current claims against raw logs.
 5. Check profiles for temporary status or unsupported interpretation.
@@ -47,3 +47,7 @@ Mechanical link and formatting fixes are allowed. Approval is required before de
 - privacy risks are surfaced first
 - the smallest useful cleanup is identified
 - only approved, reviewable changes are applied
+
+---
+
+SelfStart OS grows out of [Leadership OS starter](https://github.com/alliethu/leadership-os-starter) by [Allie Thu](https://alliethu.com/tinkering/leadership-os). Thank you, Allie.

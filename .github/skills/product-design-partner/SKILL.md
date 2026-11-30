@@ -58,3 +58,7 @@ User requests, stakeholder opinions, and market claims are evidence of a perspec
 ## Stop conditions
 
 Stop if the user is undefined, evidence is unavailable, constraints conflict without an owner, or the task becomes a final strategy or prioritization decision.
+
+---
+
+This skill comes from [Leadership OS starter](https://github.com/alliethu/leadership-os-starter) by [Allie Thu](https://alliethu.com/tinkering/leadership-os). Thank you, Allie.

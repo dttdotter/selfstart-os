@@ -1,10 +1,10 @@
 # Decisions log
 
-Record only confirmed decisions. Keep proposals in the relevant digest until the accountable person decides.
+Record only confirmed decisions. Keep proposals in the weekly digest until you decide.
 
 | Date | Decision | Accountable person | Rationale | Source | Review signal |
 | --- | --- | --- | --- | --- | --- |
-| YYYY-MM-DD | Add a confirmed decision | Add role or self | Add concise rationale | Add path and date | What outcome should trigger review? |
+| 2026-11-27 | Focus the search on public, nonprofit, and mission-driven organizations first | Airyka | That's where community programs are the work, not a side project | Weekly review, 2026-11-27 | |
 
 ## Entry guidance
 
@@ -13,6 +13,3 @@ Record only confirmed decisions. Keep proposals in the relevant digest until the
 - **Accountable person:** who owns the decision
 - **Rationale:** the evidence and tradeoff that mattered
 - **Source:** a relative path and date
-- **Review signal:** evidence that should prompt confirmation, adjustment, or reversal
-
-Use `templates/decision.md` when a decision needs more context than one row.

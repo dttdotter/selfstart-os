@@ -147,3 +147,18 @@ The accountable human owns:
 ## Portability
 
 Markdown and YAML are the storage formats. Relative links are preferred. The core system must remain understandable in a text editor and usable without a specific model, plugin, database, or vendor integration.
+
+## The dashboard
+
+The dashboard is a read-only view of the Markdown, never a second source of truth.
+
+- `scripts/build_dashboard.py` reads `me/`, `people/`, and `workstreams/` and writes `dashboard.html` and `pages/`. Both are local and never committed.
+- Do next is generated from the weekly digest: Open plans, Decisions > Needed, Commitments, and Next review, plus the job tracker and check-ins with people.
+- Every folder in `workstreams/` with a `digest.md` is a project. Its tab, pile, goal, and Activity filter come from that folder.
+- `scripts/move_helper.py` is an optional local server that writes changes from the page into the Markdown, using the same shapes a person or an agent would. It listens only on this computer and refuses any change without its secret.
+- `scripts/rebuild-if-changed.sh` rebuilds when a Markdown file changes or a new day starts, from an optional background job.
+- `scripts/fetch_jobs.py`, `scripts/fetch_logo.py`, and `scripts/fetch_thumbs.py` read public pages (job board feeds, company icons, link previews) into `scripts/.cache/` and `scripts/assets/`. They identify themselves honestly, follow robots.txt, and never send anything about you.
+
+---
+
+SelfStart OS grows out of [Leadership OS starter](https://github.com/alliethu/leadership-os-starter) by [Allie Thu](https://alliethu.com/tinkering/leadership-os). Thank you, Allie.

@@ -27,3 +27,24 @@ Thumbs.db
 *.log
 tmp/
 temp/
+.private-words
+pages/
+dashboard.html
+.helper-token
+.phone-key
+scripts/.cache/
+scripts/.build.lock
+__pycache__/
+mobile/
+scripts/assets/logo-signature.png
+scripts/assets/logo-originals/
+
+# Source photos (iPhone photos can carry location data). The logo uses the traced shapes in scripts/assets.
+*.HEIC
+*.heic
+logo-options.html
+sketch-options.html
+badge-options.html
+scripts/assets/me.*
+scripts/assets/me-originals/
+scripts/assets/drawings/people/

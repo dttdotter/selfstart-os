@@ -57,3 +57,7 @@ Describe behavior and outcomes before explaining motives. Never infer health, id
 ## Stop conditions
 
 Stop when evidence is primarily rumor, the request asks for diagnosis or manipulation, the topic requires an official process, or privacy boundaries are unclear.
+
+---
+
+This skill comes from [Leadership OS starter](https://github.com/alliethu/leadership-os-starter) by [Allie Thu](https://alliethu.com/tinkering/leadership-os). Thank you, Allie.

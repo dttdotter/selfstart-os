@@ -93,3 +93,14 @@ This guidance is a practical starting point, not legal or HR approval.
 - Prefer a brief correction note over silently changing raw history.
 - Periodically audit profiles and digests for stale or overly sensitive details.
 - If safe handling is unclear, do not capture the information.
+
+## SelfStart OS on your computer
+
+- Your notes, the dashboard, and the move helper stay on your computer. Nothing is uploaded.
+- The move helper listens only on this computer, unless you tick the phone box in `settings.md`, which lets a phone on the same Wi-Fi read the pages with a key. The phone can never change anything.
+- The job board, logo, and link preview readers fetch public pages only. They send no information about you, and skip links you mark private.
+- Keep a `.private-words` list (never committed) with your name, email, and the names of people you know, and run `python3 scripts/check_private.py` before sharing anything from this repository.
+
+---
+
+SelfStart OS grows out of [Leadership OS starter](https://github.com/alliethu/leadership-os-starter) by [Allie Thu](https://alliethu.com/tinkering/leadership-os). Thank you, Allie.

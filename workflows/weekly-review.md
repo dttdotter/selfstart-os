@@ -52,3 +52,7 @@ Approval is required for all digest rewrites, final decisions, changes to owners
 - confirmed and needed decisions are distinct
 - commitments have owners and checkpoints
 - proposed writeback has been approved or remains unapplied
+
+---
+
+SelfStart OS grows out of [Leadership OS starter](https://github.com/alliethu/leadership-os-starter) by [Allie Thu](https://alliethu.com/tinkering/leadership-os). Thank you, Allie.

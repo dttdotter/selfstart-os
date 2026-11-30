@@ -37,3 +37,5 @@ What was the purpose of the conversation?
 
 - Is every detail necessary for future leadership use?
 - Does any detail belong in an official or more restricted system?
+
+<!-- SelfStart OS grows out of Leadership OS starter by Allie Thu: https://github.com/alliethu/leadership-os-starter and https://alliethu.com/tinkering/leadership-os -->
