@@ -1,6 +1,6 @@
 # SelfStart OS
 
-A private, Markdown-first place for your job search, the people you meet, and your own projects, with a dashboard that turns your notes into a week you can actually see.
+A private, Markdown-first place for your job search, the people you meet, and your own projects, with a dashboard that turns your notes into a week you can reflect and grow with.
 
 ![The SelfStart OS dashboard for Airyka Acorn, a made-up example person: a greeting, four tiles (A clear day, Your goals, Week Zine, Growing guide), and This week's numbers for people, plans, commitments, and decisions.](docs/images/dashboard.png)
 
