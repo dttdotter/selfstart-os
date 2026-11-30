@@ -781,6 +781,24 @@ WARMTH_SET_NAMES = ("Temperature", "Garden", "Closeness", "Rhythm")
 PICTURE_KEYS = {"letters": "Letters", "photos": "Photos", "sketched": "Photos turned into sketches", "my-sketches": "My own sketches"}
 
 
+DOC_PATH = re.compile(r"^(me/resume\.md|workstreams/job-search/applications/[a-z0-9-]{1,160}/(cover-letter|resume)\.md)$")
+
+
+def doc_save(req):
+    """A resume or cover letter edited on its own page, saved back as Markdown. Only your resume (me/resume.md) and
+    the cover letters and resumes in workstreams/job-search/applications/ can be written, and only as text."""
+    path, text = str(req.get("path", "")), req.get("markdown")
+    if not DOC_PATH.match(path) or ".." in path:
+        raise MoveError("That isn't a resume or cover letter SelfStart OS can save.")
+    if not isinstance(text, str) or not text.lstrip().startswith("# ") or len(text) > 60_000:
+        raise MoveError("Couldn't read that document.")
+    f = ROOT / path
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_text(text.replace("\r\n", "\n").rstrip() + "\n", encoding="utf-8")
+    subprocess.run([sys.executable, "-I", str(ROOT / "scripts" / "build_dashboard.py")], cwd=ROOT, check=True, capture_output=True, timeout=120)
+    return "Saved your changes"
+
+
 def tools_save(req):
     """Your tools, from the Your tools page: the AI assistant, where prompts get pasted, and the notes app, in settings.md."""
     vals = []
@@ -1368,7 +1386,7 @@ class Handler(BaseHTTPRequestHandler):
         if not self.local() or self.headers.get("Host", "") not in HOSTS or self.headers.get("Origin") not in ORIGINS:
             return self.send(403, {"message": "Moves only come from the dashboard on this Mac."})
         path = urlsplit(self.path).path
-        if path not in ("/helper/move", "/helper/order", "/helper/job", "/helper/person", "/helper/workspace", "/helper/workspace-check", "/helper/commit", "/helper/timer", "/helper/done", "/helper/focus", "/helper/note", "/helper/cards", "/helper/prep", "/helper/review-note", "/helper/goals", "/helper/comic", "/helper/zine", "/helper/logo", "/helper/photo", "/helper/people-settings", "/helper/person-photo", "/helper/tools"):
+        if path not in ("/helper/move", "/helper/order", "/helper/job", "/helper/person", "/helper/workspace", "/helper/workspace-check", "/helper/commit", "/helper/timer", "/helper/done", "/helper/focus", "/helper/note", "/helper/cards", "/helper/prep", "/helper/review-note", "/helper/goals", "/helper/comic", "/helper/zine", "/helper/logo", "/helper/photo", "/helper/people-settings", "/helper/person-photo", "/helper/tools", "/helper/doc"):
             return self.send(404, {"message": "Not found."})
         if not switch_on():
             return self.send(403, {"message": "Moving cards is off in settings.md. Nothing changed."})
@@ -1467,6 +1485,14 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/helper/person-photo":
             try:
                 note = person_photo_change(req)
+            except MoveError as e:
+                return self.send(409, {"message": str(e)})
+            except subprocess.SubprocessError:
+                return self.send(500, {"message": "Saved, but the rebuild failed. Run the rebuild command."})
+            return self.send(200, {"ok": True, "message": note})
+        if path == "/helper/doc":
+            try:
+                note = doc_save(req)
             except MoveError as e:
                 return self.send(409, {"message": str(e)})
             except subprocess.SubprocessError:

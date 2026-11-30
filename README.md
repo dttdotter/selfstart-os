@@ -84,7 +84,7 @@ Five vibes, each in light and dark. Sign your name, draw a little logo, or any s
 - **Weekly Digest:** a newspaper front page for the week, with a look back at what you did and the week ahead.
 - **Weekly reviews:** a calm Friday review, saved in full to look back on.
 - **ONboarding:** your week as a slideshow, ending on a short note for the week.
-- **Job search:** a job tracker board, target companies, focus companies with a fit score and a page each, and a log.
+- **Job search:** a job tracker board, target companies, focus companies with a fit score and a page each, and a log. Each application can get its own cover letter and resume, tailored from your main resume by your AI, as print-ready pages to save as PDFs.
 - **Job board:** jobs from any boards you choose (RSS, Atom, or JSON feeds), ranked by what you're looking for.
 - **People:** a card for each person you'd like to stay in touch with, with tags, warmth, conversation history, open promises, and check-in nudges.
 - **Events:** what each event led to, with prep, Add to Calendar, and a library of past events.
@@ -140,7 +140,7 @@ Skills are small instruction sets for recurring tasks. In Claude Code they work 
 
 - [`weekly-review`](.github/skills/weekly-review/SKILL.md): the Friday review, saved in full.
 - [`coffee-prep`](.github/skills/coffee-prep/SKILL.md) and [`coffee-capture`](.github/skills/coffee-capture/SKILL.md): walk into a conversation warm, and write down what you agreed the same day.
-- [`job-tailor`](.github/skills/job-tailor/SKILL.md): match your work to a posting and draft a short cover note.
+- [`job-tailor`](.github/skills/job-tailor/SKILL.md): match your work to a posting, then write a tailored cover letter and resume and save them with the application.
 - [`people-os`](.github/skills/people-os/SKILL.md): turn a photo of your sketch of someone into their portrait.
 - [`selfstart-audit`](.github/skills/selfstart-audit/SKILL.md): check freshness, sources, and privacy.
 - [`product-design-partner`](.github/skills/product-design-partner/SKILL.md), [`technical-sensemaking-partner`](.github/skills/technical-sensemaking-partner/SKILL.md), and [`manager-coaching-partner`](.github/skills/manager-coaching-partner/SKILL.md), from Allie Thu's Leadership OS starter.

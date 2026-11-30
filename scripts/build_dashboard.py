@@ -2319,6 +2319,8 @@ def getting_started_steps():
         projects=any(pr["folder"] not in ex.get("projects", []) or pr["name"] not in ex.get("project_titles", []) for pr in PROJECTS),
         goals=has_goals and read("me/goals.md").strip() != (ex.get("goals") or "").strip(),
         reviews=any(f.name not in ex.get("reviews", []) for f in reviews),
+        resume=(ROOT / RESUME_REL).exists() and read(RESUME_REL).strip() != (ex.get("resume") or "").strip()
+               and any(meta(prof, k) and re.sub(r"^https?://(www\.)?", "", meta(prof, k)).rstrip("/") not in PLACEHOLDER_LINKS for k in ("LinkedIn", "Website")),
     )
     return [
         ("person", "Add your name", "SelfStart OS greets you, and puts your name on your logo and your zine.", yours["name"],
@@ -2327,6 +2329,8 @@ def getting_started_steps():
          (ROOT / ".helper-token").exists(), ("Copy the command", "copy:python3 scripts/open.py")),
         ("review", "Tell it who you are", "A few lines in your profile make the job board, Card OS, Futurecast, and your weekly review smarter.",
          yours["words"], ("Ask Claude to interview me", "prompt:" + interview)),
+        ("resume", "Add your resume and links", "Your resume, LinkedIn, and website, in one place. Then SelfStart OS can tailor a cover letter "
+         "and resume for each job you apply to.", yours["resume"], ("Add my resume and links", "pages/me/profile.html#materials")),
         ("briefcase", "Add your first job", "Save a job you&#39;re curious about, or one you&#39;ve applied to. The job tracker follows it from there.",
          yours["jobs"], ("Open the job tracker", "pages/workstreams/job-search.html")),
         ("search", "Pick a job board or two", "Add the job boards you like, and the best fits show up in the Job board panel each morning.",
@@ -5365,7 +5369,7 @@ def page_head(rel, page_title, sources, face="", ask=False):
             + (f'<p class="page-kind">{shown_kind}</p>' if shown_kind else "")
             + f'<h1 class="page-title">{html.escape(page_title)}</h1>{line}</div></div>'
             f'<div class="page-head-side">{ask_toggle() if ask else ""}{edit_menu(sources)}</div></header>'
-            + (profile_links(md) if str(rel) == "me/_profile.md" else ""))
+            + (profile_materials(md) if str(rel) == "me/_profile.md" else ""))
 
 
 # Facts the page header already shows, so the preamble chips leave them out.
@@ -11912,6 +11916,7 @@ def co_apply(r):
             f'<a class="btn co-apply-go" href="{html.escape(url)}" target="_blank" rel="noopener">{icon("briefcase")}Open the application'
             f'<span class="visually-hidden"> for {name} on {html.escape(where)}, opens in a new tab</span>{go_tail(True)}</a>'
             + cmd_button("feather", "Ask Claude to tailor my application", tailor)
+            + app_materials_html(r, "co-materials")
             + f'<button type="button" class="btn co-applied" data-prompt="{html.escape(applied)}" hidden>{icon("done")}I applied<span class="visually-hidden"> to {name}</span></button>'
             f'<p class="co-apply-said" role="status" aria-live="polite"></p></div>')
 
@@ -12040,7 +12045,7 @@ def company_page(c):
             + (f'<section class="doc-card" aria-labelledby="prep-h"><h2 id="prep-h">Prepare</h2><ul class="co-list">{lst(c["prepare"], "Nothing yet.")}</ul>'
                f'<h3>Questions to ask</h3><ul class="co-list">{lst(c["questions"], "None yet.")}</ul></section>' if is_focus or c["prepare"] or c["questions"] else "")
             + f'<section class="doc-card" aria-labelledby="act-h"><h2 id="act-h">Activity</h2><ul class="co-list co-activity">{act_html}</ul></section>'
-            '</div>' + f"<style>{FOCUS_CSS}{CO_APPLY_CSS}</style><script>{CO_APPLY_JS}</script>")
+            '</div>' + f"<style>{FOCUS_CSS}{CO_APPLY_CSS}{MATERIALS_CSS}</style><script>{CO_APPLY_JS}</script>")
     # Opened in a side panel, the page drops its header, so the panel's own bar is the only one.
     main += ('<script>if (/[?&]panel=1/.test(location.search)) document.documentElement.classList.add("in-panel");</script>'
              '<style>.in-panel body > header, .in-panel .crumbs, .in-panel .skip { display: none !important; }</style>')
@@ -14941,6 +14946,779 @@ def mention_logo(text, cls="onb-logo"):
     return ""
 
 
+# ---------- Application materials ----------
+# Your resume (me/resume.md) and links live on your profile. For each job in the tracker, your AI can write a cover
+# letter and a resume tailored to it (the job-tailor skill), saved as Markdown in
+# workstreams/job-search/applications/<company>-<role>/cover-letter.md and resume.md. Each becomes a print-ready page
+# (pages/applications/<company>-<role>/...), with your name and contact details at the top, to print or save as a PDF.
+
+RESUME_REL = Path("me/resume.md")
+APPS_REL = Path("workstreams/job-search/applications")
+PLACEHOLDER_LINKS = {"example.com", "linkedin.com/in/example"}
+
+
+def app_slug(company, role):
+    return f"{slug(company)}-{slug(role)}".strip("-")
+
+
+def app_files(company, role):
+    """This application's cover letter and resume, as (kind, label, markdown path) for the ones that exist."""
+    folder = APPS_REL / app_slug(company, role)
+    return [(k, l, folder / f"{k}.md") for k, l in (("cover-letter", "Cover letter"), ("resume", "Resume")) if (ROOT / folder / f"{k}.md").exists()]
+
+
+def materials_prompt(company, role, url, missing):
+    what = " and ".join(l.lower() for _, l in missing) if missing else "cover letter and resume"
+    return (f"/job-tailor {company}, {role}." + (f" The posting: {url}." if url else "")
+            + f" Write a {what} tailored to this role, from my resume (me/resume.md) and profile (me/_profile.md), in my voice."
+            " If me/resume.md is missing, ask me for my resume first. Show me the drafts, and once I say yes, save them as "
+            + " and ".join(f"workstreams/job-search/applications/{app_slug(company, role)}/{k}.md" for k, _ in (missing or
+                           (("cover-letter", ""), ("resume", ""))))
+            + ", then rebuild.")
+
+
+def app_materials_html(r, cls="jt-materials"):
+    """On a job card or company page: links to this application's cover letter and resume once they exist, and one
+    button to make whichever is missing (not for declined or archived jobs)."""
+    company, role = plain(r.get("company", "")), plain(r.get("role", ""))
+    if not company or not role:
+        return ""
+    have = app_files(company, role)
+    got = {k for k, _, _ in have}
+    links = "".join(f'<a class="mat-link" href="{os.path.relpath(f"pages/applications/{app_slug(company, role)}/{k}.html", CURRENT_DIR)}">'
+                    f'{icon("file")}{l}<span class="visually-hidden"> for {html.escape(role)} at {html.escape(company)}</span></a>'
+                    for k, l, _ in have)
+    missing = [(k, l) for k, l in (("cover-letter", "Cover letter"), ("resume", "Resume")) if k not in got]
+    make = ""
+    if missing and job_status(r.get("status", "")) not in JOB_CLOSED:
+        # One small pill per missing document, like the link it becomes: the visible words lead the button's name
+        make = "".join(f'<button type="button" class="mat-link mat-make copy-prompt" data-prompt="{html.escape(materials_prompt(company, role, posting_url(r), [(k, l)]))}" hidden>'
+                       f'<span class="mat-plus" aria-hidden="true">+</span>{l}'
+                       f'<span class="visually-hidden">: make it for {html.escape(role)} at {html.escape(company)}, copies a prompt for Claude</span></button>'
+                       for k, l in missing)
+    return f'<div class="{cls}">{links}{make}</div>' if (links or make) else ""
+
+
+MATERIALS_CSS = """
+.jt-materials, .co-materials { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
+.co-materials { margin-top: 0.6rem; }
+.mat-link { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 2.25rem; padding: 0.2rem 0.75rem; border: 1.5px solid var(--rule);
+  border-radius: 999px; background: var(--surface); color: var(--text); font-weight: 600; font-size: 0.92rem; text-decoration: none; }
+.mat-link:hover { border-color: var(--accent); color: var(--accent); }
+.mat-link svg { width: 1rem; height: 1rem; color: var(--accent); }
+.mat-make { font: inherit; font-weight: 600; font-size: 0.92rem; white-space: nowrap; cursor: pointer; border-style: dashed; color: var(--accent); }
+.mat-make:hover { border-style: solid; background: var(--accent-soft, transparent); }
+.mat-plus { font-size: 1.1em; line-height: 1; margin-right: 0.05rem; }
+"""
+
+
+def contact_line(prof):
+    """Your name's contact line for a cover letter or resume: location, email, website, and LinkedIn, from your profile."""
+    bits = [meta(prof, "Location"), meta(prof, "Email"), meta(prof, "Website"), meta(prof, "LinkedIn")]
+    return " · ".join(html.escape(re.sub(r"^https?://(www\.)?", "", b).rstrip("/")) for b in bits if b)
+
+
+SIDE_SECTIONS = {"skills", "education", "tools", "languages", "certifications", "awards", "highlights", "why me", "selected work", "links", "recognition"}
+DOC_META = ("Company", "Role", "Posting", "Date", "To", "Re", "Intro", "Name", "Pronouns", "Headline", "Hide", "Links")
+DOC_PARTS = (("logo", "logo"), ("photo", "photo"), ("pronouns", "pronouns"), ("headline", "headline"), ("signature", "signature"))
+
+
+def doc_inline(text):
+    """Inline Markdown for a document: **bold**, *accent italic*, and [links](url)."""
+    s = html.escape(text)
+    s = re.sub(r"\[([^\]]+)\]\((https?://[^)\s]+)\)", r'<a href="\2">\1</a>', s)
+    s = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", s)
+    s = re.sub(r"(?<!\*)\*(?!\s)(.+?)(?<!\s)\*", r"<em>\1</em>", s)
+    return s
+
+
+def doc_blocks(md):
+    """Paragraphs and lists, as HTML, for a document section."""
+    out, items, para = [], [], []
+    def flush():
+        if para:
+            out.append(f"<p>{doc_inline(' '.join(para))}</p>"); para.clear()
+        if items:
+            out.append("<ul>" + "".join(f"<li>{doc_inline(x)}</li>" for x in items) + "</ul>"); items.clear()
+    for line in md.splitlines():
+        s = line.strip()
+        if not s:
+            flush()
+        elif re.match(r"^[-*] ", s):
+            if para:
+                flush()
+            items.append(s[2:])
+        else:
+            if items:
+                flush()
+            para.append(s)
+    flush()
+    return "".join(out)
+
+
+def doc_sections(md):
+    """[(name, body)] from ## headings; text before the first heading has the name ""."""
+    parts, name, buf = [], "", []
+    for line in md.splitlines():
+        m = re.match(r"^## +(.+)$", line)
+        if m:
+            parts.append((name, "\n".join(buf))); name, buf = m.group(1).strip(), []
+        else:
+            buf.append(line)
+    parts.append((name, "\n".join(buf)))
+    return [(n, b) for n, b in parts if n or b.strip()]
+
+
+def doc_jobs(body):
+    """A main section's ### entries as jobs: the heading, a short date line after it set to the right, then the rest."""
+    chunks = re.split(r"^### +", body, flags=re.M)
+    out = doc_blocks(chunks[0])
+    for c in chunks[1:]:
+        head, _, rest = c.partition("\n")
+        rest_lines = rest.strip("\n").splitlines()
+        when = ""
+        if rest_lines and len(rest_lines[0].strip()) <= 40 and re.search(r"\d", rest_lines[0]) and not rest_lines[0].strip().startswith("-"):
+            when, rest_lines = rest_lines[0].strip(), rest_lines[1:]
+        out += (f'<article class="job"><div class="job-head"><h3>{doc_inline(head.strip())}</h3>'
+                + (f'<span class="when">{html.escape(when)}</span>' if when else "") + f"</div>{doc_blocks(chr(10).join(rest_lines))}</article>")
+    return out
+
+
+def doc_signature(name):
+    """Your signature for a letter: the one you made on the Your logo page, or the made-up example's, else none."""
+    import base64
+    if LOGO_SIG.exists():
+        return f'<img class="sig" src="data:image/png;base64,{base64.b64encode(LOGO_SIG.read_bytes()).decode()}" alt="">'
+    ex = ROOT / "me" / ".example.json"
+    if ex.exists() and (ASSETS / "logo-example-signature.svg").exists():
+        try:
+            if json.loads(ex.read_text(encoding="utf-8")).get("name") == name:
+                return (ASSETS / "logo-example-signature.svg").read_text(encoding="utf-8").replace("<svg ", '<svg class="sig" ', 1)
+        except ValueError:
+            pass
+    return ""
+
+
+def doc_portrait(name):
+    import base64
+    for ext, mime in (("jpg", "image/jpeg"), ("png", "image/png"), ("webp", "image/webp")):
+        f = ASSETS / f"me.{ext}"
+        if f.exists():
+            return f'<img class="photo" src="data:{mime};base64,{base64.b64encode(f.read_bytes()).decode()}" alt="">'
+    return f'<span class="photo photo--initial" aria-hidden="true">{html.escape(name[:1])}</span>'
+
+
+def print_doc_page(rel, kind, title, out, crumbs, letter=False):
+    """A cover letter or resume as its own print-ready page, styled like a designer's own: a masthead with your
+    signature, name and pronouns, headline, and photo; an opening line in the display face; your experience, with a
+    side column for contact, skills, and education (or a letter's highlights); square accent bullets; and, on a
+    letter, the role it's for and your signature. A bar on top has Save as PDF and the way back."""
+    md, prof = read(rel), read("me/_profile.md")
+    name = meta(prof, "Name") or OWNER
+    pronouns, headline, place = meta(prof, "Pronouns"), meta(prof, "Headline"), meta(prof, "Location")
+    body = re.sub(r"\A\s*# .*\n", "", md, count=1)
+    m = {k: meta(md, k) for k in DOC_META}
+    body = re.sub(r"^- (" + "|".join(DOC_META) + r"): .*\n?", "", body, flags=re.M)
+    base_name, base_pronouns = name, pronouns          # from your profile; this document may say otherwise
+    name, pronouns = m["Name"] or name, m["Pronouns"] or pronouns
+    secs = doc_sections(body)
+    intro = m["Intro"]
+    if not intro:   # a Summary section can be the opening line
+        for n, b in secs:
+            if n.lower() in ("summary", "about"):
+                intro = " ".join(b.split()); secs = [(x, y) for x, y in secs if x != n]; break
+    main_html, side_html = "", ""
+    # Let's talk: your email, website, and LinkedIn from your profile, unless this document lists its own (- Links:)
+    tidy = lambda v: re.sub(r"^(https?://)?(www\.)?", "", v.strip()).rstrip("/")
+    base_links = [tidy(meta(prof, k)) for k in ("Email", "Website", "LinkedIn") if meta(prof, k)]
+    links = [tidy(x) for x in m["Links"].split(",") if x.strip()] if m["Links"] else base_links
+    contact = "".join(f'<li><a href="{html.escape(("mailto:" + v) if "@" in v and "/" not in v else "https://" + v)}">{html.escape(v)}</a></li>' for v in links)
+    side_html += (f'<section class="contact" data-default="{html.escape(", ".join(base_links))}"><h2>Let&rsquo;s talk</h2><ul>{contact}</ul></section>'
+                  if links else "")
+    letter_body = ""
+    for n, b in secs:
+        if n.lower() in SIDE_SECTIONS:
+            side_html += f'<section data-sec data-col="side"><h2>{html.escape(n)}</h2>{doc_blocks(b)}</section>'
+        elif letter and not n:
+            letter_body = b
+        else:
+            main_html += (f'<section data-sec data-col="main"><h2>{html.escape(n)}</h2>{doc_jobs(b)}</section>' if n
+                          else f'<section data-sec data-col="main">{doc_jobs(b)}</section>')
+    if letter:
+        paras = [p.strip() for p in re.split(r"\n\s*\n", letter_body.strip()) if p.strip()]
+        sign = ""
+        if paras and " ".join(paras[-1].split()) in (name, base_name):   # the closing name becomes a signature
+            paras = paras[:-1]
+            hidden_sig = ' data-off="1"' if "signature" in {h.strip().lower() for h in (m["Hide"] or "").split(",")} else ""
+            sig_img = doc_signature(base_name).replace('class="sig"', 'class="sig" data-part="signature"' + hidden_sig)
+            sign = f'<p class="sign">{sig_img}<b>{html.escape(name)}</b></p>'
+        when = m["Date"] or (TODAY.strftime("%B ") + str(TODAY.day) + TODAY.strftime(", %Y"))
+        main_html = (f'<p class="meta-line"><span data-field="Date" data-ph="Date">{html.escape(when)}</span><br>'
+                     f'<span data-field="To" data-ph="Who it\u2019s for">{doc_inline(m["To"])}</span></p>'
+                     f'<p class="re" data-field="Re" data-ph="The role it\u2019s for">{doc_inline(m["Re"])}</p>'
+                     '<div class="letter-body">' + "".join(f"<p>{doc_inline(' '.join(p.split()))}</p>" for p in paras) + "</div>" + sign + main_html)
+    base_line = " \u00b7 ".join(x for x in (headline, place) if x)
+    who_line = m["Headline"] or base_line
+    hide = {h.strip().lower() for h in (m["Hide"] or "").split(",") if h.strip()}
+    off = lambda part: ' data-off="1"' if part in hide else ""
+    photo = doc_portrait(base_name).replace('class="photo', 'data-part="photo"' + off("photo") + ' class="photo', 1)
+    logo = doc_signature(base_name).replace('class="sig"', f'class="logo" data-part="logo"{off("logo")}')
+    masthead = (f'<header class="masthead">{logo}'
+                f'<div class="who"><h1><span data-field="Name" data-default="{html.escape(base_name)}">{html.escape(name)}</span> '
+                f'<span class="pronouns" data-field="Pronouns" data-part="pronouns" data-default="{html.escape(base_pronouns)}" data-ph="Pronouns"{off("pronouns")}>{html.escape(pronouns)}</span></h1>'
+                f'<p data-field="Headline" data-part="headline" data-default="{html.escape(base_line)}" data-ph="A headline, like what you do and where"{off("headline")}>{html.escape(who_line)}</p>'
+                f'</div>{photo}</header>')
+    intro_html = "" if letter else f'<p class="intro" data-field="Intro" data-ph="An opening line, in your words">{doc_inline(intro)}</p>'
+    back_href, back_label = os.path.relpath(crumbs[-1][0], CURRENT_DIR), crumbs[-1][1]
+    title_line = (re.match(r"\A\s*(# .*)", md) or [None, f"# {kind}: {title}"])[1]
+    keep = {k: m[k] for k in ("Company", "Role", "Posting") if m[k]}
+    links = json.dumps({"logo": os.path.relpath("pages/logo.html", CURRENT_DIR), "photo": os.path.relpath("pages/me/profile.html", CURRENT_DIR)})
+    page = (f'<div class="page{" page--letter" if letter else ""}" data-path="{html.escape(str(rel))}" data-title="{html.escape(title_line)}" data-links="{html.escape(links)}"'
+            f' data-meta="{html.escape(json.dumps(keep))}" data-name="{html.escape(name)}" data-had-date="{"1" if m["Date"] else ""}">{masthead}'
+            f'<main class="main">{intro_html}{main_html}</main><aside aria-label="Contact and more">{side_html}</aside></div>')
+    bar = (f'<div class="toolbar" role="region" aria-label="This {kind.lower()}">'
+           '<button type="button" id="doc-print" onclick="window.print()">Save as PDF</button>'
+           '<button type="button" id="doc-edit" class="tb-quiet">Edit</button>'
+           '<button type="button" id="doc-save" hidden>Save changes</button>'
+           '<button type="button" id="doc-cancel" class="tb-quiet" hidden>Cancel</button>'
+           f'<a href="{html.escape(back_href)}">Back to the {html.escape(back_label.lower())}</a>'
+           '<p class="doc-status" id="doc-status" role="status" aria-live="polite"></p></div>')
+    css_name = name.replace("\\", "").replace('"', "").replace("<", "")
+    # Page 2 and on: your name and the page number 0.6in from the top, like the side margins, and the content below it
+    running = ('@media print { @page { margin-top: 1in; @top-right { content: "' + css_name + ', page " counter(page) " of " counter(pages);'
+               ' vertical-align: top; padding-top: 0.6in; font: 600 8pt "Instrument Sans", Arial, sans-serif; color: #4c5670; } }'
+               ' @page :first { margin-top: 0.55in; @top-right { content: ""; } }'
+               # Claiming every margin spot keeps the browser's own header and footer (the date, the title, the file's address) off the page
+               ' @page { @top-left { content: ""; } @top-center { content: ""; } @bottom-left { content: ""; } @bottom-center { content: ""; } @bottom-right { content: ""; } } }')
+    helper = (f'<meta name="selfstart-helper" content="{html.escape(HELPER_TOKEN.read_text(encoding="utf-8").strip())}">'
+              if HELPER_TOKEN.exists() else "")
+    fonts = '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>' \
+            '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400..700&family=Instrument+Serif:ital@0;1&display=swap">'
+    return (f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
+            f'<title>{html.escape(name)}, {html.escape(kind.lower())}: {html.escape(title)}</title>{helper}{fonts}<style>{DOC_CSS}{DOC_EDIT_CSS}{running}</style></head>'
+            f'<body>{bar}{page}<script>{DOC_PAGES_JS}{DOC_EDIT_JS}</script></body></html>')
+
+
+DOC_CSS = """
+:root { --paper: #ffffff; --desk: #e7ebf3; --text: #101a33; --muted: #4c5670; --accent: #1d46c4; --rule: #d5dbe8;
+  --display: "Instrument Serif", Georgia, serif; --body: "Instrument Sans", "Helvetica Neue", Arial, sans-serif; }
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; background: var(--desk); color: var(--text); font: 10pt/1.5 var(--body); }
+a { color: inherit; text-decoration-color: color-mix(in srgb, var(--accent) 55%, transparent); text-underline-offset: 0.15em; }
+a:focus-visible, button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
+.toolbar { position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0.75rem 1.25rem;
+  padding: 0.75rem 1rem; background: var(--text); color: var(--paper); font: 600 0.95rem var(--body); }
+.toolbar button { font: inherit; padding: 0.55rem 1.3rem; border: 0; border-radius: 999px; background: var(--paper); color: var(--text); cursor: pointer; }
+.toolbar a { color: var(--paper); }
+.toolbar :focus-visible { outline-color: #ffd60a; }
+.page { position: relative; width: 8.5in; min-height: 11in; margin: 0.4in auto; padding: 0.55in 0.6in 0.6in; background: var(--paper);
+  box-shadow: 0 0.2in 0.5in rgb(16 26 51 / 0.12); display: grid; grid-template-columns: 1fr 2.05in; grid-template-rows: auto auto 1fr;
+  column-gap: 0.45in; align-content: start; }
+/* A flexible row: signature, then your name taking the room, then your photo at the right. Any of them can be hidden and the rest close up. */
+.masthead { grid-column: 1 / -1; display: flex; align-items: center; gap: 0 0.3in; margin-bottom: 0.3in; }
+.masthead .who { flex: 1; min-width: 0; }
+.masthead .logo, .masthead .photo { flex: none; }
+.logo { width: 1.3in; height: auto; color: var(--accent); }
+.who h1 { margin: 0; font: 400 30pt/1 var(--display); letter-spacing: -0.01em; }
+.who .pronouns { font: italic 400 15pt var(--display); color: var(--muted); margin-left: 0.06in; }
+.who p { margin: 0.06in 0 0; font-weight: 600; color: var(--muted); }
+.photo { width: 0.95in; height: 0.95in; border-radius: 50%; object-fit: cover; object-position: 50% 20%; }
+.photo--initial { display: grid; place-items: center; background: color-mix(in srgb, var(--accent) 12%, var(--paper)); color: var(--accent); font: 400 34pt/1 var(--display);
+  -webkit-print-color-adjust: exact; print-color-adjust: exact; }   /* the circle prints even with Background graphics off */
+.masthead { grid-row: 1; }
+.main { grid-column: 1; grid-row: 3; }
+aside { grid-column: 2; grid-row: 3; }
+.intro { margin: 0 0 0.28in; font: 400 16pt/1.25 var(--display); text-wrap: balance; }
+em { color: var(--accent); font-style: italic; }
+.intro em, .re em { font-family: var(--display); }
+h2 { margin: 0 0 0.12in; padding-bottom: 0.05in; border-bottom: 1.5px solid var(--accent); font: 700 8pt/1.2 var(--body);
+  letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); }
+section + section { margin-top: 0.26in; }
+.job, .sign { break-inside: avoid; }
+h2, .job-head { break-after: avoid; }
+/* On screen, a longer document shows as real letter pages, broken where the PDF breaks (see DOC_PAGES_JS) */
+.page.is-paged { background: repeating-linear-gradient(var(--paper) 0 11in, var(--desk) 11in 11.4in); box-shadow: none; }
+.page-run { position: absolute; right: 0.6in; font: 600 8pt/1.2 var(--body); color: var(--muted); pointer-events: none; }
+.page-gap { position: absolute; left: -0.6in; right: -0.6in; height: 0.4in; display: grid; place-items: center; pointer-events: none;
+  color: var(--muted); font: 600 0.8rem var(--body); }
+@media screen { [data-push] { margin-top: var(--push) !important; } }
+.is-measuring .ed-tools, .is-measuring .ed-add, .is-measuring .ed-x, .is-measuring .ed-new, .is-measuring .ed-mast, .is-measuring .ed-form { display: none !important; }
+@media screen {
+  [data-break] { margin-top: var(--bk, 0.45in) !important; }
+  .page-break-line { position: absolute; left: 0; right: 0; height: 0.2in; padding: 0 0.6in 3px; display: flex; align-items: flex-end; justify-content: flex-end;
+    border-bottom: 1.5px dashed var(--accent); color: var(--accent); font: 600 8pt/1 var(--body); letter-spacing: 0.04em; text-transform: none; pointer-events: none; }
+}
+.job + .job { margin-top: 0.18in; }
+.job-head { display: flex; justify-content: space-between; align-items: baseline; gap: 0 0.2in; }
+.job h3 { flex: 1; min-width: 0; margin: 0; font-size: 11pt; font-weight: 700; }
+.when { flex: none; }
+.when { color: var(--muted); font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+p { margin: 0.04in 0 0; }
+ul { margin: 0.05in 0 0; padding: 0; list-style: none; }
+li { position: relative; padding-left: 0.16in; }
+li + li { margin-top: 0.04in; }
+li::before { content: ""; position: absolute; left: 0.02in; top: 0.62em; width: 0.05in; height: 0.05in; border-radius: 1px; background: var(--accent); }
+aside ul li + li { margin-top: 0.07in; }
+.contact li { padding-left: 0; }
+.contact li::before { display: none; }
+.contact a { text-decoration: none; overflow-wrap: anywhere; }
+.page--letter .main p { margin: 0 0 0.12in; font-size: 10.5pt; }
+.meta-line { font-weight: 600; color: var(--muted); }
+.page--letter .main .meta-line { margin-bottom: 0.2in; }
+.re { font: 400 15pt/1.2 var(--display) !important; margin: 0 0 0.2in !important; }
+.sign { margin-top: 0.2in !important; display: grid; justify-items: start; gap: 0.02in; }
+.sig { width: 1.5in; height: auto; color: var(--accent); }
+.sign b { font: 400 14pt var(--display); }
+@media print {
+  @page { size: letter; margin: 0.55in 0.6in 0.6in; }   /* every page, so a longer resume keeps its margins on page two */
+  body { background: none; }
+  .toolbar { display: none; }
+  .page, .page.is-paged { width: auto; min-height: 0 !important; margin: 0; padding: 0; box-shadow: none; background: none; }
+  .page-gap, .page-break-line, .page-run { display: none; }
+  a { text-decoration: none; }
+  h2 { letter-spacing: 0.06em; }
+}
+@media screen and (max-width: 9in) {
+  body { font-size: 1rem; }
+  .page, .page.is-paged { width: auto; min-height: 0 !important; margin: 1rem; padding: 1.5rem 1.25rem; display: block; background: var(--paper); }
+  .page-gap, .page-break-line, .page-run { display: none; }
+  aside { margin-top: 1.75rem; }
+  .masthead { gap: 1rem; }
+  .logo { display: none; }
+}
+"""
+
+
+DOC_EDIT_CSS = """
+[data-off="1"] { display: none !important; }   /* hidden parts are gone, while editing too, so you see the real layout */
+.ed-mast { display: none; }
+.is-editing .ed-mast { grid-column: 1 / -1; grid-row: 2; display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; margin: -0.12in 0 0.25in; }
+.ed-mast .ed-ctl.is-off { border-style: dashed; color: var(--muted); }
+.ed-mast a.ed-ctl { text-decoration: none; display: inline-flex; }
+@media print { [data-off="1"], .ed-mast { display: none !important; } }
+.tb-quiet { background: transparent !important; color: var(--paper) !important; box-shadow: inset 0 0 0 1.5px var(--paper); }
+.doc-status { flex-basis: 100%; margin: 0; text-align: center; font-weight: 500; }
+.doc-status:empty { display: none; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+[data-field]:empty { display: none; }
+.is-editing [data-field]:empty { display: inline-block; min-width: 12rem; }
+.is-editing [data-field]:empty::before { content: attr(data-ph); color: var(--muted); font-style: italic; }
+.is-editing .intro:empty, .is-editing .re:empty { display: block; }
+.is-editing [contenteditable="true"] { outline: 1.5px dashed transparent; outline-offset: 2px; border-radius: 3px; cursor: text; }
+.is-editing [contenteditable="true"]:hover { outline-color: var(--rule); }
+.is-editing [contenteditable="true"]:focus { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ed-tools, .ed-add, .ed-x, .ed-new { display: none; }
+.is-editing .ed-tools { display: flex; gap: 0.25rem; justify-content: flex-end; margin: 0 0 0.04in; }
+.is-editing .ed-add, .is-editing .ed-new { display: inline-flex; }
+.is-editing .ed-x { display: inline-grid; }
+.ed-ctl { position: relative; align-items: center; gap: 0.25rem; min-height: 2rem; padding: 0 0.7rem; border: 1.5px solid var(--rule); border-radius: 999px;
+  background: var(--paper); color: var(--accent); font: 600 0.82rem/1 var(--body); cursor: pointer; }
+.ed-ctl::after { content: ""; position: absolute; inset: -5px; }   /* a forgiving target: near-misses and the rounded corners still count */
+.ed-ctl * { pointer-events: none; }
+.ed-ctl:hover { border-color: var(--accent); }
+.ed-tools { gap: 0.35rem !important; }
+.ed-tools .ed-ctl { min-width: 2rem; padding: 0 0.45rem; justify-content: center; }
+.ed-add { margin: 0.06in 0 0; }
+.ed-new { margin-top: 0.2in; }
+.ed-x { place-items: center; width: 2rem; height: 2rem; min-height: 0; padding: 0; margin-left: 0.3rem; vertical-align: middle; flex: none; }
+.ed-li { display: flex; align-items: flex-start; gap: 0.2rem; }
+.ed-li .ed-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.contact .ed-li { padding-left: 0; }
+.contact .ed-li::before { display: none; }
+.ed-x.is-min { opacity: 0.45; border-style: dashed; }
+.ed-form { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; margin-top: 0.2in; }
+.ed-form label { font: 700 8pt/1.2 var(--body); letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); flex-basis: 100%; }
+.ed-form input { flex: 1; min-width: 8rem; min-height: 2.2rem; padding: 0 0.6rem; border: 1.5px solid var(--rule); border-radius: 0.5rem; font: inherit; }
+@media print { .ed-tools, .ed-add, .ed-x, .ed-new, .ed-form { display: none !important; } [contenteditable] { outline: none !important; } }
+"""
+
+DOC_PAGES_JS = r"""
+(function () {
+  // Letter pages on screen: 11in tall, with the same 0.55in and 0.6in margins as the PDF. Anything that wouldn't fit at the
+  // bottom of a page (a job, a paragraph, a bullet, a heading with room for nothing after it) is pushed to the next page.
+  var page = document.querySelector(".page"); if (!page) return;
+  var IN = 96, H = 11 * IN, GAP = 0.4 * IN, TOP = 0.55 * IN, TOP_NEXT = 1 * IN, BOTTOM = 0.6 * IN, busy = false, timer = null;
+  var UNITS = ".intro, .meta-line, .re, .letter-body > p, .sign, section[data-sec] > h2, section[data-sec] > p, section[data-sec] > ul > li, .job, .contact li, .ed-add, .ed-new, .ed-form";
+  function lay() {
+    if (busy) return; busy = true;
+    var editing = document.body.classList.contains("is-editing");
+    page.querySelectorAll("[data-push]").forEach(function (e) { delete e.dataset.push; e.style.removeProperty("--push"); });
+    page.querySelectorAll("[data-break]").forEach(function (e) { delete e.dataset.break; e.style.removeProperty("--bk"); });
+    if (editing) document.body.classList.add("is-measuring");   // measure the pages as they'll print, without the edit buttons
+    page.querySelectorAll(".page-gap, .page-break-line, .page-run").forEach(function (g) { g.remove(); });
+    page.classList.remove("is-paged"); page.style.minHeight = "";
+    if (getComputedStyle(page).display !== "grid") { busy = false; return; }   // phone width: one plain sheet
+    var origin = page.getBoundingClientRect().top;
+    page.querySelectorAll(UNITS).forEach(function (u) {
+      if (u.closest(".job") && u !== u.closest(".job") || u.closest(".contact") && !u.matches(".contact li")) return;
+      if (!u.offsetParent) return;
+      var r = u.getBoundingClientRect(), top = r.top - origin, bottom = r.bottom - origin;
+      if (u.matches("h2")) bottom += 0.45 * IN;   // keep a heading with what follows it
+      var k = Math.floor(top / (H + GAP)), limit = k * (H + GAP) + H - BOTTOM;
+      if (bottom > limit && r.height < H - TOP - BOTTOM) {
+        var next = (k + 1) * (H + GAP) + TOP_NEXT, cur = parseFloat(getComputedStyle(u).marginTop) || 0;
+        u.dataset.push = "1"; u.style.setProperty("--push", (cur + next - top) + "px"); u.dataset.pageNo = k + 2;
+      }
+    });
+    if (editing) {   // while editing: one long sheet, with one full-width line where each new page starts
+      var byPage = {};
+      page.querySelectorAll("[data-push]").forEach(function (e) {
+        (byPage[e.dataset.pageNo] = byPage[e.dataset.pageNo] || []).push(e);
+        delete e.dataset.push; delete e.dataset.pageNo; e.style.removeProperty("--push");
+      });
+      document.body.classList.remove("is-measuring");
+      Object.keys(byPage).sort(function (a, b) { return a - b; }).forEach(function (n) {
+        var us = byPage[n], o = page.getBoundingClientRect().top, space = 0.45 * IN;
+        us.forEach(function (u) { u.dataset.break = n; u.style.setProperty("--bk", space + "px"); });
+        // Both columns start the new page level, so the one line is true for both
+        var tops = us.map(function (u) { return u.getBoundingClientRect().top - o; }), target = Math.max.apply(null, tops);
+        us.forEach(function (u, i) { if (tops[i] < target - 0.5) u.style.setProperty("--bk", (space + target - tops[i]) + "px"); });
+        var line = document.createElement("div"); line.className = "page-break-line"; line.setAttribute("aria-hidden", "true");
+        line.style.top = (target - 0.3 * IN) + "px"; line.textContent = "Page " + n + " starts here"; page.appendChild(line);
+      });
+      busy = false; return;
+    }
+    var n = Math.max(1, Math.ceil((page.scrollHeight + 1) / (H + GAP)));
+    if (n > 1) {
+      page.classList.add("is-paged"); page.style.minHeight = (n * (H + GAP) - GAP) + "px";
+      for (var i = 1; i < n; i++) {
+        var g = document.createElement("div"); g.className = "page-gap"; g.style.top = (i * (H + GAP) - GAP) + "px";
+        g.textContent = "Page " + (i + 1); g.setAttribute("aria-hidden", "true"); page.appendChild(g);
+        var run = document.createElement("div"); run.className = "page-run"; run.setAttribute("aria-hidden", "true");   // as the PDF prints it
+        run.style.top = (i * (H + GAP) + 0.6 * IN) + "px"; run.textContent = page.dataset.name + ", page " + (i + 1) + " of " + n; page.appendChild(run);
+      }
+    }
+    busy = false;
+  }
+  function soon() { clearTimeout(timer); timer = setTimeout(lay, 120); }
+  window.ssDocLayout = lay;
+  addEventListener("load", lay); addEventListener("resize", soon);
+  if (document.fonts) document.fonts.ready.then(lay);
+  function ours(n) { return n.nodeType === 1 && (n.classList.contains("page-gap") || n.classList.contains("page-break-line") || n.classList.contains("page-run")); }
+  new MutationObserver(function (list) {   // its own page labels don't count as changes
+    var real = list.some(function (m) { return m.type !== "childList" || Array.prototype.some.call(m.addedNodes, function (n) { return !ours(n); })
+      || Array.prototype.some.call(m.removedNodes, function (n) { return !ours(n); }); });
+    if (real) soon();
+  }).observe(page, { childList: true, subtree: true, characterData: true });
+  page.addEventListener("input", soon);
+  document.addEventListener("click", function () { setTimeout(soon, 0); });
+})();
+"""
+
+
+DOC_EDIT_JS = r"""
+(function () {
+  var page = document.querySelector(".page"); if (!page) return;
+  var editBtn = document.getElementById("doc-edit"), saveBtn = document.getElementById("doc-save"), cancelBtn = document.getElementById("doc-cancel");
+  var printBtn = document.getElementById("doc-print"), status = document.getElementById("doc-status"), letter = page.classList.contains("page--letter");
+  var token = document.querySelector('meta[name="selfstart-helper"]'), live = false, dirty = false, decorated = false;
+  if (token && /^http:\/\/(localhost|127\.0\.0\.1):8765$/.test(location.origin))
+    fetch("/helper/ping").then(function (r) { return r.json(); }).then(function (j) { live = !!j.on; }, function () {});
+  var EDITABLE = ".intro, .re, [data-field], .letter-body p, section[data-sec] h2, section[data-sec] > p, section[data-sec] .job p, section[data-sec] h3, section[data-sec] .when, .ed-text";
+  function make(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function ctl(label, said, fn, cls) {
+    var b = make("button", "ed-ctl " + (cls || "")); b.type = "button";
+    var v = make("span", null, label); v.setAttribute("aria-hidden", "true"); b.appendChild(v);
+    b.appendChild(make("span", "visually-hidden", said)); b.addEventListener("click", fn); return b;
+  }
+  function nameOf(s) { var h = s.querySelector("h2"); return h ? h.textContent.trim() || "this" : "this"; }
+  function say(t) { status.textContent = t; }
+  function editable(root) {
+    root.querySelectorAll(EDITABLE).forEach(function (n) {
+      if ((n.closest(".contact") && !n.classList.contains("ed-text")) || n.querySelector(".ed-text")) return;
+      n.contentEditable = "true"; n.addEventListener("input", function () { dirty = true; n.dataset.touched = "1"; });
+    });
+  }
+  function li(ul, text) {
+    var item = make("li", "ed-li"), span = make("span", "ed-text"); span.innerHTML = text || "";
+    item.appendChild(span);
+    item.appendChild(ctl("×", "Remove this bullet", function () {
+      var next = item.nextElementSibling || item.previousElementSibling; item.remove(); dirty = true;
+      say("Removed a bullet."); (next ? next.querySelector(".ed-text") : ul.nextElementSibling).focus();
+    }, "ed-x"));
+    return item;
+  }
+  function wrapList(ul) {
+    Array.prototype.slice.call(ul.children).forEach(function (old) { if (!old.classList.contains("ed-li")) { var n = li(ul, old.innerHTML); old.replaceWith(n); } });
+  }
+  function addBullet(ul) { var n = li(ul, ""); ul.appendChild(n); editable(n); n.querySelector(".ed-text").focus(); dirty = true; }
+  function bulletButton(ul, where) {
+    var b = ctl("+ Add a bullet", " to " + where, function () { addBullet(ul); }, "ed-add"); ul.after(b);
+  }
+  function job(sec, title, when) {
+    var a = make("article", "job"), head = make("div", "job-head"), h = make("h3", null, title || ""), w = make("span", "when", when || "");
+    head.appendChild(h); head.appendChild(w); a.appendChild(head); var ul = make("ul"); a.appendChild(ul); return a;
+  }
+  function decorateJob(a, where) {
+    var t = (a.querySelector("h3") || {}).textContent || "this job";
+    var x = ctl("×", "Remove the job " + t, function () { var s = a.closest("section"); a.remove(); dirty = true; say("Removed the job " + t + "."); s.querySelector("button").focus(); }, "ed-x");
+    a.querySelector(".job-head").appendChild(x);
+    var ul = a.querySelector("ul"); if (!ul) { ul = make("ul"); a.appendChild(ul); }
+    wrapList(ul); bulletButton(ul, t);
+  }
+  function move(s, d) {
+    var sibs = Array.prototype.filter.call(s.parentNode.children, function (n) { return n.matches("section[data-sec]"); }), i = sibs.indexOf(s), to = sibs[i + d];
+    if (!to) { say("The " + nameOf(s) + " section is already " + (d < 0 ? "first" : "last") + "."); return; }
+    if (d < 0) to.before(s); else to.after(s); dirty = true; say("Moved the " + nameOf(s) + " section " + (d < 0 ? "up" : "down") + ".");
+    s.querySelector(".ed-tools button:" + (d < 0 ? "first-child" : "nth-child(2)")).focus();
+  }
+  function decorateSection(s) {
+    var n = nameOf(s), tools = make("div", "ed-tools");
+    tools.appendChild(ctl("↑", "Move the " + n + " section up", function () { move(s, -1); }));
+    tools.appendChild(ctl("↓", "Move the " + n + " section down", function () { move(s, 1); }));
+    tools.appendChild(ctl("×", "Remove the " + n + " section", function () {
+      var col = s.parentNode; s.remove(); dirty = true; say("Removed the " + n + " section. Cancel brings it back.");
+      col.querySelector(".ed-new").focus();
+    }));
+    s.insertBefore(tools, s.firstChild);
+    s.querySelectorAll(":scope > ul").forEach(function (ul) { wrapList(ul); bulletButton(ul, n); });
+    s.querySelectorAll(":scope > .job").forEach(function (a) { decorateJob(a, n); });
+    if (s.dataset.col === "main" && (s.querySelector(".job") || /experience|work|projects|leadership/i.test(n)))
+      s.appendChild(ctl("+ Add a job", " to " + n, function () {
+        var a = job(s, "", ""); s.insertBefore(a, this); decorateJob(a, n); editable(a); a.querySelector("h3").focus(); dirty = true;
+      }, "ed-add"));
+    if (!s.querySelector("ul") && !s.querySelector(".job") && s.dataset.col === "side") {
+      var ul = make("ul"); s.appendChild(ul); bulletButton(ul, n);
+    }
+  }
+  function newSection(col) {
+    var where = col === "side" ? "side column" : "main column", host = col === "side" ? page.querySelector("aside") : page.querySelector(".main");
+    var open = ctl("+ Add a section", " to the " + where, function () {
+      if (host.querySelector(".ed-form")) { host.querySelector(".ed-form input").focus(); return; }
+      var f = make("div", "ed-form"), id = "ed-new-" + col, lab = make("label", null, "New section"); lab.htmlFor = id;
+      var inp = make("input"); inp.id = id; inp.placeholder = col === "side" ? "Like Tools, Languages, or Awards" : "Like Projects, Volunteering, or Leadership";
+      var add = ctl("Add", " the section", function () {
+        var name = inp.value.trim(); if (!name) { inp.focus(); return; }
+        var s = make("section"); s.setAttribute("data-sec", ""); s.dataset.col = col; s.appendChild(make("h2", null, name));
+        if (col === "side") s.appendChild(make("ul")); else s.appendChild(make("p"));
+        host.insertBefore(s, open); f.remove(); decorateSection(s); editable(s); dirty = true;
+        var first = s.querySelector(".ed-text, p"); if (col === "side") addBullet(s.querySelector("ul")); else first.focus();
+        say("Added the " + name + " section.");
+      });
+      var no = ctl("Cancel", " adding a section", function () { f.remove(); open.focus(); });
+      inp.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); add.click(); } if (e.key === "Escape") no.click(); });
+      f.appendChild(lab); f.appendChild(inp); f.appendChild(add); f.appendChild(no); host.insertBefore(f, open); inp.focus();
+    }, "ed-new");
+    host.appendChild(open);
+  }
+  var PARTS = [["logo", "logo"], ["photo", "photo"], ["pronouns", "pronouns"], ["headline", "headline"], ["signature", "signature"]];
+  function mastTools() {
+    var box = make("div", "ed-mast"), links = JSON.parse(page.dataset.links || "{}");
+    box.setAttribute("role", "group"); box.setAttribute("aria-label", "Your name, photo, and signature");
+    PARTS.forEach(function (p) {
+      var el = page.querySelector('[data-part="' + p[0] + '"]'); if (!el) return;
+      var b = ctl("", "", function () {
+        var off = el.dataset.off === "1"; if (off) delete el.dataset.off; else el.dataset.off = "1";
+        paint(); dirty = true; say((off ? "Showing" : "Hiding") + " your " + p[1] + "."); b.focus();
+      });
+      // The label says what pressing it does (Hide photo, Show photo), so it's the button's name and needs no pressed state
+      function paint() { var off = el.dataset.off === "1"; b.firstChild.textContent = (off ? "Show " : "Hide ") + p[1]; b.classList.toggle("is-off", off); }
+      b.querySelector(".visually-hidden").remove(); b.firstChild.removeAttribute("aria-hidden"); paint(); box.appendChild(b);
+    });
+    if (page.querySelector('[data-part="logo"]') || page.querySelector('[data-part="signature"]')) {
+      var a = make("a", "ed-ctl", "Change my signature"); a.href = links.logo; a.target = "_blank"; a.rel = "noopener";
+      a.appendChild(make("span", "visually-hidden", ", on the Your logo page, opens in a new tab")); box.appendChild(a);
+    }
+    var ph = make("a", "ed-ctl", "Change my photo"); ph.href = links.photo; ph.target = "_blank"; ph.rel = "noopener";
+    ph.appendChild(make("span", "visually-hidden", ", on your profile, opens in a new tab")); box.appendChild(ph);
+    page.querySelector(".masthead").after(box);
+  }
+  // Let's talk: edit, add, and remove the ways to reach you, but always keep at least two
+  var MIN_LINKS = 2;
+  function contactTools() {
+    var s = page.querySelector(".contact"); if (!s) return;
+    var ul = s.querySelector("ul");
+    function count() { return Array.prototype.filter.call(ul.querySelectorAll(".ed-text"), function (x) { return x.textContent.trim(); }).length; }
+    function item(text) {
+      var li = make("li", "ed-li"), span = make("span", "ed-text", text);
+      li.appendChild(span);
+      li.appendChild(ctl("\u00d7", "Remove " + (text || "this link"), function () {
+        if (ul.children.length <= MIN_LINKS) { say("Keep at least two ways to reach you. Change this one instead, or add another first."); span.focus(); return; }
+        var next = li.nextElementSibling || li.previousElementSibling; li.remove(); dirty = true; paint();
+        say("Removed " + (span.textContent.trim() || "a link") + "."); next.querySelector(".ed-text").focus();
+      }, "ed-x"));
+      return li;
+    }
+    function paint() {   // at two, the remove buttons explain instead of removing
+      var atMin = ul.children.length <= MIN_LINKS;
+      ul.querySelectorAll(".ed-x").forEach(function (b) { b.setAttribute("aria-disabled", atMin ? "true" : "false"); b.classList.toggle("is-min", atMin); });
+    }
+    Array.prototype.slice.call(ul.children).forEach(function (li) { li.replaceWith(item(li.textContent.trim())); });
+    s.appendChild(ctl("+ Add a link", " to Let\u2019s talk", function () {
+      var li = item(""); ul.appendChild(li); editable(li); paint(); li.querySelector(".ed-text").focus(); dirty = true;
+    }, "ed-add"));
+    s.dataset.count = count(); paint();
+  }
+  function decorate() {
+    if (decorated) return; decorated = true;
+    mastTools(); contactTools();
+    page.querySelectorAll("section[data-sec]").forEach(decorateSection);
+    newSection("main"); newSection("side");
+  }
+  // Back to Markdown: bold is **, the accent is *, links are [text](address)
+  function md(node) {
+    var out = "";
+    node.childNodes.forEach(function (c) {
+      if (c.nodeType === 3) { out += c.nodeValue; return; }
+      if (c.nodeType !== 1 || c.classList.contains("ed-ctl") || c.classList.contains("ed-x")) return;
+      var t = c.tagName, inner = md(c);
+      if (t === "B" || t === "STRONG") out += inner.trim() ? "**" + inner.trim() + "** " : inner;
+      else if (t === "EM" || t === "I") out += inner.trim() ? "*" + inner.trim() + "* " : inner;
+      else if (t === "A") out += "[" + inner + "](" + c.getAttribute("href") + ")";
+      else if (t === "BR" || t === "DIV" || t === "P") out += " " + inner + " ";
+      else out += inner;
+    });
+    return out.replace(/\s+/g, " ").replace(/ ([.,;:!?])/g, "$1").trim();
+  }
+  function blocks(el) {
+    var lines = [];
+    Array.prototype.forEach.call(el.children, function (c) {
+      if (c.matches(".ed-tools, .ed-ctl, h2")) return;
+      if (c.tagName === "P") { var p = md(c); if (p) lines.push(p, ""); }
+      else if (c.tagName === "UL") {
+        var any = false; c.querySelectorAll("li").forEach(function (l) { var x = md(l.querySelector(".ed-text") || l); if (x) { lines.push("- " + x); any = true; } });
+        if (any) lines.push("");
+      } else if (c.classList.contains("job")) {
+        var title = md(c.querySelector("h3")), when = md(c.querySelector(".when"));
+        var rest = blocks(c); if (!title && !rest.length) return;
+        lines.push("### " + (title || "Untitled")); if (when) lines.push(when); lines.push("");
+        lines.push.apply(lines, rest);
+      }
+    });
+    return lines;
+  }
+  function markdown() {
+    var L = [page.dataset.title, ""], meta = JSON.parse(page.dataset.meta || "{}");
+    ["Company", "Role", "Posting"].forEach(function (k) { if (meta[k]) L.push("- " + k + ": " + meta[k]); });
+    // Your name, pronouns, and headline come from your profile: this document keeps only what's different
+    ["Name", "Pronouns", "Headline"].forEach(function (k) {
+      var n = page.querySelector('[data-field="' + k + '"]'); if (!n) return;
+      var v = md(n), base = (n.dataset.default || "").replace(/\s+/g, " ").trim(); if (v && v !== base) L.push("- " + k + ": " + v);
+    });
+    var contact = page.querySelector(".contact");
+    if (contact && decorated) {
+      var ls = Array.prototype.map.call(contact.querySelectorAll(".ed-text"), function (x) { return x.textContent.trim().replace(/^(https?:\/\/)?(www\.)?/, "").replace(/\/$/, ""); })
+        .filter(Boolean);
+      if (ls.join(", ") !== (contact.dataset.default || "")) L.push("- Links: " + ls.join(", "));
+    }
+    var hide = PARTS.map(function (p) { return p[0]; }).filter(function (k) { var el = page.querySelector('[data-part="' + k + '"]'); return el && el.dataset.off === "1"; });
+    if (hide.length) L.push("- Hide: " + hide.join(", "));
+    function field(k) { var n = page.querySelector('[data-field="' + k + '"]'); return n ? md(n) : ""; }
+    var date = page.querySelector('[data-field="Date"]');
+    if (date && (page.dataset.hadDate || date.dataset.touched) && md(date)) L.push("- Date: " + md(date));
+    ["To", "Re", "Intro"].forEach(function (k) { var v = field(k); if (v) L.push("- " + k + ": " + v); });
+    L.push("");
+    if (letter) {
+      page.querySelectorAll(".letter-body p").forEach(function (p) { var x = md(p); if (x) L.push(x, ""); });
+      if (page.querySelector(".sign")) L.push(page.dataset.name, "");
+    }
+    page.querySelectorAll(".main section[data-sec], aside section[data-sec]").forEach(function (s) {
+      var h = s.querySelector("h2"), name = h ? md(h) : "", body = blocks(s);
+      if (!name && !body.length) return;
+      if (name) L.push("## " + name, "");
+      L.push.apply(L, body);
+    });
+    return L.join("\n").replace(/\n{3,}/g, "\n\n").trim() + "\n";
+  }
+  window.ssDocMarkdown = markdown;   // for checks: the page as Markdown, as Save changes would write it
+  function setMode(on) {
+    document.body.classList.toggle("is-editing", on);
+    editBtn.hidden = on; printBtn.hidden = on; saveBtn.hidden = !on; cancelBtn.hidden = !on;
+  }
+  editBtn.addEventListener("click", function () {
+    decorate(); editable(page); setMode(true);
+    say("Editing. Select any words to change them. Command B makes text bold, Command I sets it in the accent color.");
+    var first = page.querySelector('[contenteditable="true"]'); if (first) first.focus();
+  });
+  cancelBtn.addEventListener("click", function () { dirty = false; location.reload(); });
+  addEventListener("beforeunload", function (e) { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
+  saveBtn.addEventListener("click", function () {
+    var c = page.querySelector(".contact");
+    if (c && c.querySelectorAll(".ed-text").length && Array.prototype.filter.call(c.querySelectorAll(".ed-text"), function (x) { return x.textContent.trim(); }).length < MIN_LINKS) {
+      say("Add at least two ways to reach you in Let\u2019s talk before saving."); (c.querySelector(".ed-text:empty") || c.querySelector(".ed-text")).focus(); return;
+    }
+    var text = markdown(), path = page.dataset.path;
+    if (live) {
+      say("Saving...");
+      fetch("/helper/doc", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: token.content, path: path, markdown: text }) })
+        .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.message || "Couldn't save that."); return j; }); })
+        .then(function () { dirty = false; location.reload(); }, function (x) { say(x.message); });
+      return;
+    }
+    // Not running SelfStart OS: hand over the Markdown, so nothing is lost
+    var a = make("a", null, "download the new file"); a.href = URL.createObjectURL(new Blob([text], { type: "text/markdown" }));
+    a.download = path.split("/").pop();
+    status.textContent = "To save right here, start SelfStart OS (python3 scripts/open.py). For now, ";
+    status.appendChild(a); status.appendChild(document.createTextNode(" and put it at " + path + ". It's also copied, to paste into that file."));
+    if (navigator.clipboard) navigator.clipboard.writeText(text).catch(function () {});
+    dirty = false; a.focus();
+  });
+})();
+"""
+
+
+def materials_pages():
+    """[(out path, page)] for your resume and every application's cover letter and resume."""
+    out = []
+    if (ROOT / RESUME_REL).exists():
+        out.append(("pages/me/resume.html", lambda: print_doc_page(RESUME_REL, "Resume", "My resume", "pages/me/resume.html",
+                                                            [("dashboard.html", "Dashboard"), ("pages/me/profile.html", "Profile")])))
+    job = read("workstreams/job-search/digest.md")
+    for r in table_rows(section(job, "Applications")):
+        company, role = plain(r.get("company", "")), plain(r.get("role", ""))
+        for k, l, rel in app_files(company, role) if company and role else []:
+            dest = f"pages/applications/{app_slug(company, role)}/{k}.html"
+            out.append((dest, (lambda rel=rel, l=l, dest=dest, company=company, role=role, k=k:
+                               print_doc_page(rel, l, f"{role} at {company}", dest,
+                                        [("dashboard.html", "Dashboard"), ("pages/job-tracker.html", "Job tracker")], letter=(k == "cover-letter")))))
+    return out
+
+
+def profile_materials(md):
+    """Your resume and links, on the profile page: each shows when it's in, or offers one way to add it."""
+    rows = []
+    def row(ic, label, value_html, action=""):
+        rows.append(f'<li class="mat-row"><span class="mat-ic">{icon(ic)}</span><span class="mat-what"><b>{label}</b>{value_html}</span>{action}</li>')
+    if (ROOT / RESUME_REL).exists():
+        row("file", "Resume", '<span class="mat-state">Added</span>',
+            f'<a class="btn" href="{os.path.relpath("pages/me/resume.html", CURRENT_DIR)}">Open my resume{go_tail()}</a>')
+    else:
+        row("file", "Resume", '<span class="mat-state mat-state--no">Not yet</span>',
+            cmd_button("feather", "Add my resume", "I'll paste my resume below. Save it as me/resume.md in plain Markdown, without changing what it "
+                       "says: my name as the title, then sections like Experience, Education, and Skills. Then rebuild."))
+    for key, ic in (("LinkedIn", "link"), ("Website", "external")):
+        v = meta(md, key)
+        if v:
+            url = v if v.startswith("http") else f"https://{v}"
+            row(ic, key, f'<span class="mat-state">{html.escape(re.sub(r"^https?://(www.)?", "", v))}</span>',
+                f'<a class="btn" href="{html.escape(url)}" target="_blank" rel="noopener noreferrer">Open{go_tail(True)}'
+                f'<span class="visually-hidden"> my {key}, opens in a new tab</span></a>')
+        else:
+            row(ic, key, '<span class="mat-state mat-state--no">Not yet</span>',
+                cmd_button("feather", f"Add my {key}", f"Set the {key} line in me/_profile.md. Ask me for the address first."))
+    pdfs = "".join(f'<a class="mat-link" href="{os.path.relpath("pages/me/" + pdf.name, CURRENT_DIR)}">{icon("file")}{html.escape(pdf.name)}'
+                   f'<span class="visually-hidden">, PDF</span></a>' for pdf in sorted((ROOT / "me").glob("*.pdf")))
+    return (f'<section class="materials" id="materials" aria-labelledby="materials-h"><h2 id="materials-h">Resume and links</h2>'
+            f'<p class="mat-lead">Your AI uses these to tailor a cover letter and resume for each job in your tracker.</p>'
+            f'<ul class="mat-list">{"".join(rows)}</ul>' + (f'<div class="jt-materials">{pdfs}</div>' if pdfs else "")
+            + f'</section><style>{MATERIALS_CSS}{PROFILE_MATERIALS_CSS}</style>')
+
+
+PROFILE_MATERIALS_CSS = """
+.materials { margin: 1.25rem 0 0; padding: 1.1rem 1.25rem; border: 1.5px solid var(--rule); border-radius: 1rem; background: var(--surface); }
+.materials h2 { margin: 0 0 0.25rem; font-size: 1.2rem; }
+.mat-lead { margin: 0 0 0.75rem; color: var(--muted); }
+.mat-list { list-style: none; margin: 0 0 0.5rem; padding: 0; display: grid; gap: 0.5rem; }
+.mat-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 0.9rem; padding: 0.55rem 0; border-top: 1px solid var(--rule); }
+.mat-row:first-child { border-top: 0; }
+.mat-ic { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 0.65rem; background: var(--accent-soft); color: var(--accent); flex: none; }
+.mat-ic svg { width: 1.1rem; height: 1.1rem; }
+.mat-what { flex: 1; min-width: 10rem; display: grid; }
+.mat-state { color: var(--muted); overflow-wrap: anywhere; }
+.mat-state--no { font-style: italic; }
+"""
+
+
 def job_card(r, base):
     """One job: who, what's next, the facts, notes folded away, then actions in one row."""
     company, role = plain(r.get("company", "")), plain(r.get("role", ""))
@@ -14988,7 +15766,7 @@ def job_card(r, base):
     raw = lambda k: html.escape(re.sub(r"\s+", " ", r.get(k, "")).strip())
     return (f'<li class="kcard jt-card{" jt-card--archived" if st in JOB_CLOSED else ""}" id="{cid}" data-company="{html.escape(company)}"'
             f' data-role="{html.escape(role)}" data-status="{st}" data-link="{html.escape(link)}" data-applied="{raw("applied")}"'
-            f' data-next="{raw("next step")}" data-notes="{raw("notes")}">{head}{nextb}{meta}{notes}{actions}{panel}</li>')
+            f' data-next="{raw("next step")}" data-notes="{raw("notes")}">{head}{nextb}{meta}{notes}{app_materials_html(r)}{actions}{panel}</li>')
 
 
 def job_tracker_page():
@@ -15130,7 +15908,7 @@ JOB_VIEW_JS = """
 """
 
 
-JOB_CSS = """
+JOB_CSS = MATERIALS_CSS + """
 .jt-band { position: relative; }
 .jt-own { position: absolute; top: 0.9rem; right: 0.9rem; }
 .jt-own svg { width: 1.15rem; height: 1.15rem; }
@@ -15245,6 +16023,8 @@ a.jt-posting { color: var(--accent); text-underline-offset: 0.2em; min-height: 3
 @media (prefers-reduced-motion: reduce) { .jt-chev svg { transition: none; } }
 .jt-notes p { margin: 0.3rem 0 0; padding: 0.55rem 0.7rem; border-radius: 8px; background: var(--bg);
   border: var(--rule-width, 1px) solid var(--rule); font-size: 0.93rem; line-height: 1.45; }
+.jt-materials { margin-top: 0.6rem; }
+.is-compact .jt-card:not(.is-open) .jt-materials { display: none; }
 .jt-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: auto; padding-top: 0.7rem; border-top: var(--rule-width, 1px) solid var(--rule); }
 .jt-act { font: inherit; font-size: 0.88rem; display: inline-flex; align-items: center; gap: 0.4rem; min-height: 40px; padding: 0.25rem 0.8rem;
   border-radius: 999px; border: 1px solid var(--rule); background: var(--bg); color: var(--text); text-decoration: none; cursor: pointer; }
@@ -15692,6 +16472,10 @@ def write_all():
     put(PAGES / "card-os.html", card_os_page())
     put(PAGES / "job-board.html", job_board_page())
     put(PAGES / "job-tracker.html", job_tracker_page())
+    for out, make in materials_pages():
+        CURRENT_DIR = Path(out).parent
+        put(ROOT / out, make())
+    CURRENT_DIR = Path("pages")
     put(PAGES / "onboarding.html", onboarding_page())
     for pdf in (ROOT / "me").glob("*.pdf"):
         (PAGES / "me").mkdir(parents=True, exist_ok=True)
